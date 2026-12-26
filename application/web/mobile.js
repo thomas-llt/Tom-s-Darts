@@ -1,6 +1,8 @@
 const $ = s => document.querySelector(s);
 // Sans écran de partie à côté, la tablette peut jouer les sons elle-même.
 let sonIci = localStorage.getItem("sonIci") === "1", dernierEffet = null;
+// Chacun choisit sur son appareil : toucher la cible, ou marquer avec le tableau.
+let auTableau = localStorage.getItem("saisie") === "tableau", multi = 1;
 let E, fixe, feuille = null, correction = null, confirmer = false;
 const cible = creerCible($("#cible"));
 
@@ -134,13 +136,26 @@ function partie() {
   poser($("#info"), fini ? (p.avecMoyenne && p.gagnants.length === 1 ? `Moyenne ${String(p.joueurs[p.gagnants[0]].moyenne).replace(".", ",")} par volée, meilleure volée ${p.joueurs[p.gagnants[0]].meilleure}` : "") : p.depasse ? '<span class="rouge">Dépassé, la volée est annulée.</span>'
     : p.statut === "retrait" ? `Retire les fléchettes.${p.avecPoints ? ` Volée : ${p.total}` : ""}`
     : ch.length ? `<span class="doux">Pour finir</span>${ch.map(c => `<b>${c}</b>`).join("")}`
-    : p.consigne ? esc(p.consigne) : '<span class="doux">Touche la cible là où la fléchette est plantée.</span>');
+    : p.consigne ? esc(p.consigne) : `<span class="doux">${auTableau ? "Touche la case marquée." : "Touche la cible là où la fléchette est plantée."}</span>`);
   const suivant = p.joueurs.length > 1 ? "Joueur suivant" : "Volée suivante";
   poser($("#actions"), fini ? `<button class="lancer" data-a="revanche"><span>${trait("jouer")}Revanche</span></button><button data-a="annuler">Annuler le dernier</button><button data-a="quitter">Changer de jeu</button>`
-    : `<button data-a="rate" ${p.statut !== "jeu" ? "disabled" : ""}>Raté</button><button data-a="annuler" ${p.annulable ? "" : "disabled"}>Annuler</button><button class="lancer ${p.statut === "retrait" ? "" : "calme"}" data-a="suivant"><span>${suivant}</span></button>`);
+    : `${auTableau ? "" : `<button data-a="rate" ${p.statut !== "jeu" ? "disabled" : ""}>Raté</button>`}<button data-a="annuler" ${p.annulable ? "" : "disabled"}>Annuler</button><button class="lancer ${p.statut === "retrait" ? "" : "calme"}" data-a="suivant"><span>${suivant}</span></button>`);
   poser($("#scores"), p.joueurs.map((x, i) => `<div class="sc ${i === p.courant ? "actif" : ""}" style="--c:${x.couleur}">${rond(x)}<span class="n">${esc(x.nom)}</span><span class="doux">${esc(x.detail)}</span><span class="chiffres">${esc(x.principal)}</span></div>`).join(""));
+  $("#cible").hidden = auTableau; $("#tableau").hidden = !auTableau;
+  poser($("#saisie"), [["tableau", "grille", "Tableau"], ["cible", "cible", "Cible"]].map(([v, t, nom]) => `<button data-a="saisie" data-v="${v}" class="${auTableau === (v === "tableau") ? "choisi" : ""}" aria-pressed="${auTableau === (v === "tableau")}">${trait(t)}${nom}</button>`).join(""));
+  $("#actions").classList.toggle("court", auTableau && !fini);
+  if (auTableau) poser($("#tableau"), tableau('data-a="case"', "rate", p.cibles, p.statut === "jeu"));
   $("#cible").classList.toggle("inactif", p.statut !== "jeu");
   cible.placer(p.flechettes); cible.viser(p.cibles); cible.led(E.led, E.config.halo);
+}
+
+// ---------- Tableau des points
+function tableau(attr, rate, cibles, actif) {
+  const vise = (n, m) => cibles.some(c => c[0] === n && c[1] === m) ? "visee" : "";
+  const coup = (n, m, nom) => `<button class="chiffres m${m} ${vise(n, m)}" ${attr} data-n="${n}" data-m="${m}" aria-label="${["", "Simple", "Double", "Triple"][m]} ${n}" ${actif ? "" : "disabled"}>${nom}</button>`;
+  return `<div class="segments multi">${["Simple", "Double", "Triple"].map((nom, i) => `<button data-a="multi" data-m="${i + 1}" class="${multi === i + 1 ? "choisi" : ""} ${multi !== i + 1 && cibles.length && cibles.every(c => c[1] === i + 1 && c[0] !== 25) ? "visee" : ""}" aria-pressed="${multi === i + 1}">${nom}</button>`).join("")}</div>
+    <div class="cases">${Array.from({ length: 20 }, (_, i) => coup(i + 1, multi, i + 1)).join("")}</div>
+    <div class="cases bulls">${coup(25, 1, "25")}${coup(25, 2, "50")}<button data-a="${rate}" ${actif ? "" : "disabled"}>Raté</button></div>`;
 }
 
 // ---------- Viser au doigt, avec une loupe
@@ -209,6 +224,13 @@ function dessinerFeuille() {
     const absents = E.joueurs.filter(p => !E.salon.presents.includes(p.id));
     poser($("#absents"), absents.length ? `<div class="equipe">${absents.map(p => `<button class="tete-joueur" data-a="presence" data-id="${p.id}">${rond(p)}<span class="n">${esc(p.nom)}</span></button>`).join("")}</div>` : "");
   } else f._quoi = null;
+  if (feuille.nom === "corriger" && auTableau) {
+    const f0 = E.partie?.volee === correction.volee && E.partie.flechettes[correction.i];
+    if (!f0) { fermer(); return; }
+    f._quoi = null;
+    poser(f, titre(`Fléchette ${correction.i + 1} : ${f0.code === "0" ? "raté" : f0.code}`) + `<p>Touche la case où elle est vraiment plantée.</p><div class="tableau">${tableau('data-a="recase"', "rerate", [], true)}</div>`);
+    return;
+  }
   if (feuille.nom === "corriger") {
     const p = E.partie, fl = p?.volee === correction.volee && p.flechettes[correction.i];
     if (!fl) { fermer(); return; }
@@ -243,12 +265,18 @@ const ACTIONS = {
   fermer,
   abandon: () => { if (!confirmer) { confirmer = true; return dessinerFeuille(); } fermer(); envoyer("quitter"); },
   supprimer: () => { if (!confirmer) { confirmer = true; return dessinerFeuille(); } const id = feuille.x; fermer(); envoyer("supprimer_joueur", { id }); },
-  rate: () => envoyer("flechette", { hors: true }),
+  saisie: b => { auTableau = b.dataset.v === "tableau"; multi = 1; localStorage.setItem("saisie", auTableau ? "tableau" : "cible"); partie(); },
+  multi: b => { multi = +b.dataset.m; partie(); dessinerFeuille(); },
+  // On revient à « Simple » après chaque fléchette, comme sur une vraie marque.
+  case: b => { const d = { n: +b.dataset.n, m: +b.dataset.m }; multi = 1; partie(); envoyer("flechette", d); },
+  recase: async b => { const { i, volee } = correction, d = { n: +b.dataset.n, m: +b.dataset.m }; multi = 1; if (await envoyer("corriger", { rang: i, volee, ...d })) fermer(); partie(); },
+  rerate: async () => { const { i, volee } = correction; multi = 1; if (await envoyer("corriger", { rang: i, volee, x: 0, y: 200, hors: true })) fermer(); partie(); },
+  rate: () => { multi = 1; partie(); return envoyer("flechette", { hors: true }); },
   annuler: () => envoyer("annuler"),
   suivant: () => envoyer("suivant", { volee: E.partie.volee }),
   revanche: () => envoyer("revanche"),
   quitter: () => envoyer("quitter"),
-  corriger: b => { const i = +b.dataset.i, f = E.partie.flechettes[i]; correction = { i, volee: E.partie.volee, pos: { x: f.x, y: f.y } }; ouvrir("corriger"); },
+  corriger: b => { multi = 1; partie(); const i = +b.dataset.i, f = E.partie.flechettes[i]; correction = { i, volee: E.partie.volee, pos: { x: f.x, y: f.y } }; ouvrir("corriger"); },
   valider: async () => { const { i, volee, pos } = correction; if (await envoyer("corriger", { rang: i, volee, ...pos, hors: horsCible(pos) })) fermer(); },
   bascule: b => envoyer("config", { cle: b.dataset.cle, valeur: !E.config[b.dataset.cle] }),
   passage: b => envoyer("config", { cle: "passage", valeur: JSON.parse(b.dataset.v) }),

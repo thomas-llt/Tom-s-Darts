@@ -43,6 +43,31 @@ class Donnees(unittest.TestCase):
             self.assertIsNone(reprendre_anciennes(t / "neuf", [t]))      # jamais deux fois
 
 
+class Tableau(unittest.TestCase):
+    def test_cases(self):
+        with tempfile.TemporaryDirectory() as t:
+            app = Application(t)
+            app.action({"action": "ajouter_joueur", "nom": "Zoé"})
+            app.action({"action": "jeu", "jeu": "entrainement"})
+            app.action({"action": "demarrer"})
+            codes = lambda: [f["code"] for f in app.partie.vue()["flechettes"]]
+            for n in [*range(1, 21), 25]:
+                for m in (1, 2) if n == 25 else (1, 2, 3):
+                    for _ in range(3):
+                        app.action({"action": "flechette", "n": n, "m": m})
+                    attendu = ("25", "50")[m - 1] if n == 25 else "SDT"[m - 1] + str(n)
+                    self.assertEqual(codes(), [attendu] * 3)
+                    self.assertEqual(len({(f["x"], f["y"]) for f in app.partie.vue()["flechettes"]}), 3)
+                    app.action({"action": "suivant"})
+            app.action({"action": "flechette", "n": 20, "m": 3})
+            app.action({"action": "corriger", "rang": 0, "volee": app.partie.moteur.nb_volees, "n": 5, "m": 1})
+            self.assertEqual(codes(), ["S5"])
+            self.assertFalse(json.loads((Path(t) / "corrections.jsonl").read_text())["precis"])
+            for n, m in ((25, 3), (0, 1), (21, 1), (5, 4), ("5", 1), (True, 1)):
+                with self.assertRaises(Erreur):
+                    app.action({"action": "flechette", "n": n, "m": m})
+
+
 class NomLocal(unittest.TestCase):
     def test_question_et_reponse(self):
         q = struct.pack("!HHHHHH", 7, 0, 1, 0, 0, 0) + nom_local.coder_nom("Toms-Darts.local") + struct.pack("!HH", 1, 0x8001)

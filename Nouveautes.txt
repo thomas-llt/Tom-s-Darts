@@ -5,6 +5,11 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.9, 26 décembre 2026
+  - Tableau des points sur le téléphone : Simple, Double ou Triple, puis le
+    numéro. On choisit « Tableau » ou « Cible » au-dessus, sur chaque appareil.
+  - Une fléchette se corrige aussi avec le tableau.
+
 bêta 0.8, 26 décembre 2026
   - Nouveau style du téléphone : accueil avec grand bouton Jouer, jeux en
     cartes à faire glisser, réglages dans la carte, joueurs en ronds.

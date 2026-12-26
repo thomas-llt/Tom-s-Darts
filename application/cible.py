@@ -34,6 +34,17 @@ class Touche:
 RATE = Touche(0, 0)
 
 
+def places(n, m):
+    """Trois endroits dans la case, pour dessiner des fléchettes saisies au tableau sans les superposer."""
+    if n == 25:
+        r, angles = (3.5, (0, 120, 240)) if m == 2 else (11.0, (0, 120, 240))
+    else:
+        r = {1: 134.0, 2: 166.0, 3: 103.0}[m]
+        centre = ORDRE.index(n) * 18
+        angles = (centre, centre - 6, centre + 6)
+    return [(round(r * math.sin(math.radians(a)), 2), round(r * math.cos(math.radians(a)), 2)) for a in angles]
+
+
 def touche_depuis_position(x, y):
     r = math.hypot(x, y)
     if r <= R_BULL50:

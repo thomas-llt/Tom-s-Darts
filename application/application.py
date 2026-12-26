@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 
 import leds
+from cible import places
 from moteur import JEUX, Partie, catalogue, options_valides
 from version import VERSION
 
@@ -237,7 +238,21 @@ class Application:
     def do_quitter(self, d):
         self.partie, self.regles = None, False
 
+    def _depuis_case(self, d, sauf=None):
+        """Saisie au tableau : la case est sûre, la position dans la case ne l'est pas."""
+        n, m = d["n"], d["m"]
+        if not (type(n) is int and type(m) is int and (1 <= n <= 20 and 1 <= m <= 3 or n == 25 and 1 <= m <= 2)):
+            raise Erreur("Cette case n'existe pas.")
+        p = self._en_partie()
+        prises = [(p.journal[k]["x"], p.journal[k]["y"]) for r, k in enumerate(p.index_volee())
+                  if r != sauf and p.journal[k]["type"] == "flechette"]
+        libres = [q for q in places(n, m) if q not in prises]
+        x, y = (libres or places(n, m))[0]
+        return {**d, "x": x, "y": y, "hors": False}
+
     def do_flechette(self, d):
+        if "n" in d:
+            return self._flechette(self._depuis_case(d), "tableau")
         return self._flechette(d, "manuel")
 
     def _flechette(self, d, source):
@@ -265,17 +280,20 @@ class Application:
         rang = d["rang"]
         if d.get("volee") != p.moteur.nb_volees or not isinstance(rang, int) or not 0 <= rang < len(p.index_volee()):
             raise Erreur("Cette fléchette n'est plus en jeu.")
+        au_tableau = "n" in d
+        if au_tableau:
+            d = self._depuis_case(d, rang)
         hors = bool(d.get("hors"))
         avant, apres, effets = p.corriger(rang, nombre(d["x"]), nombre(d["y"]), hors)
-        self._noter_correction(avant, apres)
+        self._noter_correction(avant, apres, precis=not au_tableau)
         return effets or [{"son": "annule", "dire": ""}]
 
-    def _noter_correction(self, avant, apres):
+    def _noter_correction(self, avant, apres, precis):
         """Garde les corrections : elles serviront à entraîner la détection."""
         def pos(e):
             return {k: e.get(k) for k in ("x", "y", "hors")}
         ligne = {"date": time.strftime("%Y-%m-%dT%H:%M:%S"), "source": avant.get("source"),
-                 "confiance": avant.get("confiance"), "avant": pos(avant), "apres": pos(apres)}
+                 "confiance": avant.get("confiance"), "avant": pos(avant), "apres": pos(apres), "precis": precis}
         try:
             with open(self.dossier / "corrections.jsonl", "a", encoding="utf-8") as f:
                 f.write(json.dumps(ligne) + "\n")
