@@ -116,7 +116,7 @@ class Serveur(unittest.TestCase):
                         break
                     except urllib.error.URLError:
                         time.sleep(.25)
-                for chemin in ("/", "/ecran", "/icone-180.png", "/logo.svg", "/qr.svg", "/api/fixe"):
+                for chemin in ("/", "/ecran", "/appli-180.png", "/logo.png", "/qr.svg", "/api/fixe"):
                     OUVRE.open(u + chemin, timeout=5).close()
                 for mauvais in ("/../version.py", "/%2e%2e/version.py", "/rien"):
                     with self.assertRaises(urllib.error.HTTPError) as e:

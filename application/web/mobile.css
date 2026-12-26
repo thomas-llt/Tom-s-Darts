@@ -92,7 +92,7 @@ a.bouton{display:grid;place-items:center;min-height:48px;border-radius:12px;back
 }
 @media (prefers-reduced-motion:reduce){.bascule::after{transition:none}}
 .marque{display:flex;align-items:center;gap:10px;font-size:26px;line-height:1}
-.marque img{width:40px;height:40px;border-radius:22%}
+.marque img{width:44px;height:44px}
 .titre-jeux{font-size:28px;margin:6px 0 10px}
 #options>header{min-height:40px}
 .notes{white-space:pre-line;margin:6px 0 12px}

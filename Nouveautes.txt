@@ -5,6 +5,10 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.6, 26 décembre 2026
+  - Nouvelle icône, dessinée par Thomas, sur le bureau, l'iPhone, l'iPad
+    et l'écran d'accueil.
+
 bêta 0.5, 26 décembre 2026
   - Installateur Windows, avec une icône sur le bureau.
   - Joueurs, réglages et corrections rangés hors du programme. Ceux des

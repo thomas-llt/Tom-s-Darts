@@ -55,3 +55,17 @@ jobs:
       - run: |
           if gh release view "beta-$NUMERO" >/dev/null 2>&1; then echo "Déjà publiée"; exit 0; fi
           gh release create "beta-$NUMERO" sortie/*.exe --target "$GITHUB_SHA" --prerelease --title "bêta $NUMERO" --notes-file sortie/notes.txt
+  essai-mise-a-jour:
+    needs: [construire, publier]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMERO: ${{ needs.construire.outputs.numero }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $avant = gh release list --json tagName --jq '.[].tagName' | Where-Object { $_ -ne "beta-$env:NUMERO" } | Select-Object -First 1
+          gh release download $avant --pattern *.exe --dir avant
+          ./tests/miseajour.ps1 (Get-Item avant/*.exe).FullName $env:NUMERO

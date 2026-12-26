@@ -85,8 +85,9 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 .plein.calme{cursor:none}
 .plein.calme #plein:not(:focus-visible){opacity:0;pointer-events:none}
 #version{position:fixed;right:20px;bottom:16px;font-size:15px;color:var(--doux)}
-#marque{position:fixed;left:calc(4*var(--u));top:calc(3.5*var(--u));display:flex;align-items:center;gap:calc(1.6*var(--u));font-size:calc(5.4*var(--u));line-height:1}
-#marque img{width:calc(8*var(--u));height:calc(8*var(--u));border-radius:22%}
+/* Le logo contient déjà le nom : assez grand ici pour se lire. */
+#marque{position:fixed;left:calc(2.5*var(--u));top:calc(2.5*var(--u));line-height:0}
+#marque img{width:calc(14*var(--u));height:auto}
 /* L'alerte se range à droite du bouton plein écran, sous la cible, sans couvrir le code à scanner. */
 #alerte{left:236px;bottom:16px;transform:none;font-size:16px;min-height:44px;display:flex;align-items:center;padding:0 16px}
 @media (max-aspect-ratio:1/1){

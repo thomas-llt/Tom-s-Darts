@@ -20,8 +20,8 @@ VIAddVersionKey "FileDescription" "Installateur de ${NOM}"
 VIAddVersionKey "FileVersion" "${NUMERO}"
 VIAddVersionKey "LegalCopyright" ""
 
-!define MUI_ICON "${CONTENU}/application/icone.ico"
-!define MUI_UNICON "${CONTENU}/application/icone.ico"
+!define MUI_ICON "${CONTENU}/application/toms-darts.ico"
+!define MUI_UNICON "${CONTENU}/application/toms-darts.ico"
 !define MUI_WELCOMEPAGE_TITLE "Installer ${NOM}"
 !define MUI_WELCOMEPAGE_TEXT "Une icône sera ajoutée sur le bureau.$\r$\n$\r$\nTes joueurs et tes réglages sont conservés d'une version à l'autre."
 !define MUI_FINISHPAGE_RUN
@@ -67,12 +67,12 @@ Section "Application"
   File /r "${CONTENU}/*"
   WriteUninstaller "$INSTDIR\Desinstaller.exe"
 
-  CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\python\pythonw.exe" '-E -s -X utf8 "$INSTDIR\application\serveur.py" --auto-arret' "$INSTDIR\application\icone.ico"
-  CreateShortcut "$SMPROGRAMS\${NOM}.lnk" "$INSTDIR\python\pythonw.exe" '-E -s -X utf8 "$INSTDIR\application\serveur.py" --auto-arret' "$INSTDIR\application\icone.ico"
+  CreateShortcut "$DESKTOP\${NOM}.lnk" "$INSTDIR\python\pythonw.exe" '-E -s -X utf8 "$INSTDIR\application\serveur.py" --auto-arret' "$INSTDIR\application\toms-darts.ico"
+  CreateShortcut "$SMPROGRAMS\${NOM}.lnk" "$INSTDIR\python\pythonw.exe" '-E -s -X utf8 "$INSTDIR\application\serveur.py" --auto-arret' "$INSTDIR\application\toms-darts.ico"
 
   WriteRegStr HKCU "${CLE}" "DisplayName" "${NOM}"
   WriteRegStr HKCU "${CLE}" "DisplayVersion" "bêta ${NUMERO}"
-  WriteRegStr HKCU "${CLE}" "DisplayIcon" "$INSTDIR\application\icone.ico"
+  WriteRegStr HKCU "${CLE}" "DisplayIcon" "$INSTDIR\application\toms-darts.ico"
   WriteRegStr HKCU "${CLE}" "UninstallString" '"$INSTDIR\Desinstaller.exe"'
   WriteRegDWORD HKCU "${CLE}" "NoModify" 1
   WriteRegDWORD HKCU "${CLE}" "NoRepair" 1
