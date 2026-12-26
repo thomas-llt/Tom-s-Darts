@@ -12,8 +12,9 @@ from cible import RATE, Touche, touche_depuis_position
 INFINI = 0
 
 
-def choix(cle, nom, defaut, *valeurs):
-    return {"cle": cle, "nom": nom, "defaut": defaut,
+def choix(cle, nom, defaut, *valeurs, oui=None, pas=False):
+    """Un réglage. `oui` = (valeur, phrase) le montre en interrupteur, `pas` en - / +."""
+    return {"cle": cle, "nom": nom, "defaut": defaut, "oui": oui and {"v": oui[0], "nom": oui[1]}, "pas": pas,
             "valeurs": [{"v": v, "nom": n} for v, n in valeurs]}
 
 
@@ -235,9 +236,11 @@ class X01(Jeu):
     resume = "Descendre à zéro, pile"
     options = [
         choix("depart", "Points de départ", 301, (170, "170"), (301, "301"), (501, "501"), (701, "701")),
-        choix("entree", "Entrée", "simple", ("simple", "Simple"), ("double", "Double")),
-        choix("sortie", "Sortie", "double", ("simple", "Simple"), ("double", "Double")),
-        choix("tours", "Volées max", 0, (0, "∞"), (10, "10"), (15, "15"), (20, "20")),
+        choix("entree", "Entrée", "simple", ("simple", "Simple"), ("double", "Double"),
+              oui=("double", "Double pour commencer")),
+        choix("sortie", "Sortie", "double", ("simple", "Simple"), ("double", "Double"),
+              oui=("double", "Double pour finir")),
+        choix("tours", "Volées max", 0, (10, "10"), (15, "15"), (20, "20"), (0, "∞"), pas=True),
     ]
     regles = [
         ("Objectif", "Tout le monde part du même total. Le premier arrivé à zéro gagne."),
@@ -316,8 +319,8 @@ class Cricket(Jeu):
     resume = "Fermer du 15 au 20, et le bull"
     CASES = [20, 19, 18, 17, 16, 15, 25]
     options = [
-        choix("points", "Points", "pour", ("pour", "Pour soi"), ("contre", "Aux adversaires"), ("sans", "Sans")),
-        choix("tours", "Volées max", 0, (0, "∞"), (15, "15"), (20, "20")),
+        choix("points", "Points", "pour", ("pour", "Pour soi"), ("contre", "Aux autres"), ("sans", "Sans")),
+        choix("tours", "Volées max", 0, (15, "15"), (20, "20"), (0, "∞"), pas=True),
     ]
     regles = [
         ("Objectif", "Fermer les cases 15, 16, 17, 18, 19, 20 et le bull avant les autres."),
@@ -325,7 +328,7 @@ class Cricket(Jeu):
         ("Marquer", "Une case fermée chez toi rapporte des points tant qu'un adversaire ne l'a pas fermée."),
         ("Le bull", "L'anneau 25 compte une touche, le centre 50 en compte deux."),
         ("Gagner", "Tout fermer et avoir au moins autant de points que les autres."),
-        ("Variante", "Points « aux adversaires » : tu charges les autres et le plus petit score gagne."),
+        ("Variante", "Points « aux autres » : tu charges les autres et le plus petit score gagne."),
     ]
 
     def preparer(self):
@@ -397,8 +400,9 @@ class Horloge(Jeu):
     nom = "Tour de l'horloge"
     resume = "Toucher 1, puis 2, puis 3… jusqu'à 20"
     options = [
-        choix("avance", "Doubles et triples", "un", ("un", "Avancent de 1"), ("plus", "Avancent de 2 ou 3")),
-        choix("bull", "Finir au bull", "non", ("non", "Non"), ("oui", "Oui")),
+        choix("avance", "Doubles et triples", "un", ("un", "Avancent de 1"), ("plus", "Avancent de 2 ou 3"),
+              oui=("plus", "Doubles et triples avancent plus")),
+        choix("bull", "Finir au bull", "non", ("non", "Non"), ("oui", "Oui"), oui=("oui", "Finir au bull")),
     ]
     regles = [
         ("Objectif", "Toucher tous les numéros dans l'ordre, de 1 à 20."),
@@ -449,8 +453,9 @@ class Killer(Jeu):
     resume = "Garder ses vies, prendre celles des autres"
     min_joueurs = 2
     options = [
-        choix("vies", "Vies", 3, (3, "3"), (5, "5"), (7, "7")),
-        choix("zone", "Zone à toucher", "double", ("double", "Doubles"), ("tout", "Toute la case")),
+        choix("vies", "Vies", 3, (3, "3"), (5, "5"), (7, "7"), pas=True),
+        choix("zone", "Zone à toucher", "double", ("double", "Doubles"), ("tout", "Toute la case"),
+              oui=("double", "Doubles seulement")),
     ]
     regles = [
         ("Objectif", "Être le dernier joueur encore en vie."),
@@ -531,7 +536,7 @@ class Shanghai(Jeu):
     id = "shanghai"
     nom = "Shanghai"
     resume = "Un numéro par tour, le même pour tous"
-    options = [choix("tours", "Nombre de tours", 7, (7, "7"), (10, "10"), (20, "20"))]
+    options = [choix("tours", "Nombre de tours", 7, (7, "7"), (10, "10"), (20, "20"), pas=True)]
     regles = [
         ("Objectif", "Avoir le plus de points à la fin du dernier tour."),
         ("Le numéro du tour", "Au tour 1 on vise le 1, au tour 2 le 2, et ainsi de suite."),
@@ -631,7 +636,7 @@ class PlusHaut(Jeu):
     avec_moyenne = True
     nom = "Plus haut score"
     resume = "Marquer le plus de points possible"
-    options = [choix("tours", "Nombre de tours", 7, (5, "5"), (7, "7"), (10, "10"), (15, "15"))]
+    options = [choix("tours", "Nombre de tours", 7, (5, "5"), (7, "7"), (10, "10"), (15, "15"), pas=True)]
     regles = [
         ("Objectif", "Avoir le plus gros total à la fin du dernier tour."),
         ("La volée", "Trois fléchettes par tour, tous les points s'ajoutent."),

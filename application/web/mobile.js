@@ -18,44 +18,127 @@ function message(t) {
   clearTimeout(minuteur); minuteur = setTimeout(() => $("#message").hidden = true, 3500);
 }
 
+// ---------- Dessins au trait
+const TRAITS = {
+  jouer: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+  livre: '<path d="M12 6.5C10 5 7 4.6 3.5 5v13.5c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5zM12 6.5V20"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', moins: '<path d="M5 12h14"/>',
+  grille: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+  cible: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
+  joueurs: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.7-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2c2.2.9 3.5 3 3.5 5.8"/>',
+  reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  tours: '<path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/>',
+  coeur: '<path d="M12 20S4 15 4 9.5A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 8 2C20 15 12 20 12 20z"/>',
+  // Un signe par jeu
+  cricket: '<circle cx="12" cy="12" r="9"/><path d="M7 17 17 7M7 7l10 10"/>',
+  horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2.5"/>',
+  killer: '<circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
+  shanghai: '<path d="M4 9c2-3.5 14-3.5 16 0M6.5 9v11M17.5 9v11M3 13.5h18"/>',
+  moitie: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  plushaut: '<path d="M5 20v-6M12 20V9M19 20V4"/>',
+  entrainement: '<path d="M4 20 15 9M13 5l6 6M15 9l5-5M9 20H4v-5"/>',
+};
+const trait = n => `<svg class="trait" viewBox="0 0 24 24" aria-hidden="true">${TRAITS[n]}</svg>`;
+const signe = (id, o) => id === "x01" ? `<span class="chiffres">${o.depart}</span>` : trait(id);
+const rond = (p, extra = "") => `<span class="rond chiffres" style="--c:${p.couleur}">${esc([...p.nom][0].toUpperCase())}${extra}</span>`;
+
 // ---------- Choix du jeu
-const jeuActuel = () => fixe.jeux.find(j => j.id === (E.partie ? E.partie.jeu : E.salon.jeu));
-const segments = (vals, actuel, attr) => `<div class="segments">${vals.map(v => `<button ${attr} data-v='${esc(JSON.stringify(v.v))}' class="${v.v === actuel ? "choisi" : ""}" aria-pressed="${v.v === actuel}">${esc(v.nom)}</button>`).join("")}</div>`;
+const jeuDe = id => fixe.jeux.find(j => j.id === id);
+const jeuActuel = () => jeuDe(E.partie ? E.partie.jeu : E.salon.jeu);
+const valeur = v => `data-v='${esc(JSON.stringify(v))}'`;
+const segments = (vals, actuel, attr) => `<div class="segments">${vals.map(v => `<button ${attr} ${valeur(v.v)} class="${v.v === actuel ? "choisi" : ""}" aria-pressed="${v.v === actuel}">${esc(v.nom)}</button>`).join("")}</div>`;
+let onglet = "jouer", accueilVu = sessionStorage.getItem("accueilVu") === "1";
+
+function reglagesJeu(j, o) {
+  const attr = r => `data-a="option" data-jeu="${j.id}" data-cle="${r.cle}"`;
+  const hauts = j.options.filter(r => !r.oui && !r.pas), lignes = j.options.filter(r => r.oui || r.pas);
+  const ligne = r => {
+    if (r.oui) {
+      const oui = o[r.cle] === r.oui.v, autre = r.valeurs.find(v => v.v !== r.oui.v).v;
+      return `<div class="ligne">${trait("cible")}<span id="o-${j.id}-${r.cle}">${esc(r.oui.nom)}</span><button class="bascule" role="switch" aria-checked="${oui}" aria-labelledby="o-${j.id}-${r.cle}" ${attr(r)} ${valeur(oui ? autre : r.oui.v)}></button></div>`;
+    }
+    const i = r.valeurs.findIndex(v => v.v === o[r.cle]), pas = (k, nom, mot) => {
+      const v = r.valeurs[i + k];
+      return `<button class="pas" aria-label="${mot} : ${esc(r.nom)}" ${v ? `${attr(r)} ${valeur(v.v)}` : "disabled"}>${trait(nom)}</button>`;
+    };
+    return `<div class="ligne">${trait(r.cle === "vies" ? "coeur" : "tours")}<span>${esc(r.nom)}</span>${pas(-1, "moins", "Moins")}<b class="chiffres">${esc(r.valeurs[i].nom)}</b>${pas(1, "plus", "Plus")}</div>`;
+  };
+  return hauts.map(r => segments(r.valeurs, o[r.cle], attr(r))).join("")
+    + (lignes.length ? `<div class="lignes">${lignes.map(ligne).join("")}</div>` : "")
+    + (j.options.length ? "" : `<p class="libre">Rien à régler. Lance autant de volées que tu veux.</p>`);
+}
 
 function salon() {
-  const s = E.salon, j = jeuActuel();
-  poser($("#jeux"), fixe.jeux.map(x => `<button data-a="jeu" data-id="${x.id}" class="${x.id === s.jeu ? "choisi" : ""}" aria-pressed="${x.id === s.jeu}"><strong>${esc(x.nom)}</strong>${esc(x.resume)}</button>`).join(""));
-  poser($("#options"), `<header><h1 class="chiffres">${esc(j.nom)}</h1><button class="lien" data-a="regles">Voir les règles</button></header>` +
-    j.options.map(o => `<div class="opt"><p>${esc(o.nom)}</p>${segments(o.valeurs, s.options[o.cle], `data-a="option" data-cle="${o.cle}"`)}</div>`).join(""));
+  const s = E.salon, j = jeuActuel(), man = $("#manege");
+  if (!man.children.length) man.innerHTML = fixe.jeux.map(x => `<article class="carte" data-id="${x.id}" aria-label="${esc(x.nom)}"><div class="haut"><span class="signe"></span><div><h2 class="chiffres"></h2><p>${esc(x.resume)}</p></div><button class="icone" data-a="regles" data-id="${x.id}" aria-label="Règles : ${esc(x.nom)}">${trait("livre")}</button></div><div class="corps"></div></article>`).join("");
+  fixe.jeux.forEach((x, i) => {
+    const c = man.children[i], o = s.toutes[x.id];
+    poser(c.querySelector(".signe"), signe(x.id, o));
+    poser(c.querySelector("h2"), esc(x.nom));
+    poser(c.querySelector(".corps"), reglagesJeu(x, o));
+    c.classList.toggle("choisi", x.id === s.jeu);
+  });
+  poser($("#points"), fixe.jeux.map(x => `<i class="${x.id === s.jeu ? "ici" : ""}"></i>`).join(""));
+  centrer(s.jeu);
   const presents = s.presents.map(i => E.joueurs.find(p => p.id === i)).filter(Boolean);
   const absents = E.joueurs.filter(p => !s.presents.includes(p.id));
+  poser($("#equipe"), presents.map((p, i) => `<button class="tete-joueur" data-a="joueur" data-id="${p.id}">${rond(p)}<span class="n">${esc(p.nom)}</span>${i === 0 && presents.length > 1 ? '<small>Commence</small>' : ""}</button>`).join("")
+    + (presents.length < 8 ? `<button class="tete-joueur ajouter" data-a="inviter"><span class="rond">${trait("plus")}</span><span class="n">Ajouter</span></button>` : ""));
   poser($("#liste"), [...presents, ...absents].map((p, i) => {
     const la = i < presents.length;
-    return `<div class="rangee ${la ? "present" : ""}" style="--c:${p.couleur}"><button class="qui ${la ? "" : "absent"}" data-a="presence" data-id="${p.id}" aria-pressed="${la}"><i class="coche">${la ? "✓" : ""}</i><span>${esc(p.nom)}</span></button>${la && i === 0 ? '<span class="commence">Commence</span>' : la ? `<button class="lien" data-a="commence" data-id="${p.id}">Faire commencer</button>` : ""}<button class="lien" data-a="joueur" data-id="${p.id}">Modifier</button></div>`;
+    return `<div class="rangee">${rond(p)}<button class="qui" data-a="joueur" data-id="${p.id}">${esc(p.nom)}<small>${la ? "Joue la prochaine partie" : "Ne joue pas"}</small></button><button class="bascule" role="switch" aria-checked="${la}" aria-label="${esc(p.nom)} joue" data-a="presence" data-id="${p.id}"></button></div>`;
   }).join("") || '<p class="doux">Ajoute les prénoms de ceux qui jouent.</p>');
-  const b = $("[data-a=demarrer]");
-  b.disabled = presents.length < j.min;
-  b.textContent = presents.length >= j.min ? "Commencer" : j.min > 1 ? `Il faut ${j.min} joueurs` : "Ajoute un joueur";
+  const b = $("[data-a=demarrer]"), pret = presents.length >= j.min;
+  b.disabled = !pret;
+  poser(b, `<span>${pret ? trait("jouer") + "Lancer la partie" : j.min > 1 ? `Il faut ${j.min} joueurs` : "Ajoute un joueur"}</span>`);
+  poser($("#reglages-page"), reglages());
+  $("#point-maj").hidden = !E.maj;
 }
+
+// Le manège : la carte arrêtée au milieu devient le jeu choisi, sur tous les écrans.
+let doigt = false, repos, vise = null;
+const milieu = c => c.offsetLeft + c.offsetWidth / 2 - $("#manege").clientWidth / 2;
+function auCentre() {
+  const m = $("#manege");
+  return [...m.children].reduce((a, c) => Math.abs(milieu(c) - m.scrollLeft) < Math.abs(milieu(a) - m.scrollLeft) ? c : a);
+}
+function centrer(id, doux = true) {
+  const m = $("#manege"), c = m.querySelector(`[data-id="${id}"]`);
+  if (!m.clientWidth || doigt || repos || vise === id || auCentre() === c && Math.abs(milieu(c) - m.scrollLeft) < 2) return;
+  const loin = !m._place; m._place = true;
+  m.scrollTo({ left: milieu(c), behavior: loin || !doux ? "instant" : "smooth" });
+}
+$("#manege").addEventListener("touchstart", () => doigt = true, { passive: true });
+["touchend", "touchcancel"].forEach(t => $("#manege").addEventListener(t, () => doigt = false, { passive: true }));
+$("#manege").addEventListener("scroll", () => {
+  clearTimeout(repos);
+  repos = setTimeout(function arret() {
+    if (doigt) { repos = setTimeout(arret, 120); return; }
+    repos = null;
+    const id = auCentre().dataset.id;
+    if (!E.partie && id !== E.salon.jeu) { vise = id; envoyer("jeu", { jeu: id }).then(() => vise = null); }
+  }, 140);
+}, { passive: true });
+addEventListener("resize", () => { if (E && !E.partie) { $("#manege")._place = false; centrer(E.salon.jeu, false); } });
 
 // ---------- Partie
 function partie() {
   const p = E.partie, j = p.joueurs[p.courant], fini = p.statut === "fini";
   const nom = fini ? p.gagnants.map(i => p.joueurs[i].nom).join(" et ") : j.nom;
-  poser($("#tete"), `<div class="nom chiffres" style="--c:${fini ? "var(--vert)" : j.couleur}"><i class="pastille"></i><span>${esc(nom)}</span></div>${fini ? "" : `<div class="score chiffres">${esc(j.principal)}</div>`}<button data-a="menu">Menu</button>`);
+  poser($("#tete"), `${rond({ nom, couleur: fini ? "var(--vert)" : j.couleur })}<div class="nom"><strong class="chiffres">${esc(nom)}</strong><small>${fini ? (p.gagnants.length > 1 ? "Égalité !" : "Victoire !") : `${esc(p.nom)}, tour ${p.tour}${p.toursMax ? " sur " + p.toursMax : ""}`}</small></div>${fini ? "" : `<div class="score chiffres">${esc(j.principal)}</div>`}<button class="icone" data-a="menu" aria-label="Menu">${trait("reglages")}</button>`);
   poser($("#lancers"), [0, 1, 2].map(i => {
     const f = p.flechettes[i];
     return f ? `<button class="chiffres m${f.m}" data-a="corriger" data-i="${i}">${f.code === "0" ? "Raté" : f.code}<small>${f.ignoree ? "non comptée" : "Corriger"}</small></button>` : `<button class="vide" disabled aria-label="Fléchette ${i + 1} à lancer"></button>`;
   }).join(""));
   const ch = p.extra.chemin || [];
-  poser($("#info"), fini ? `<strong>${p.gagnants.length > 1 ? "Égalité !" : "Victoire !"}</strong>` : p.depasse ? '<span class="rouge">Dépassé, la volée est annulée.</span>'
+  poser($("#info"), fini ? (p.avecMoyenne && p.gagnants.length === 1 ? `Moyenne ${String(p.joueurs[p.gagnants[0]].moyenne).replace(".", ",")} par volée, meilleure volée ${p.joueurs[p.gagnants[0]].meilleure}` : "") : p.depasse ? '<span class="rouge">Dépassé, la volée est annulée.</span>'
     : p.statut === "retrait" ? `Retire les fléchettes.${p.avecPoints ? ` Volée : ${p.total}` : ""}`
     : ch.length ? `<span class="doux">Pour finir</span>${ch.map(c => `<b>${c}</b>`).join("")}`
     : p.consigne ? esc(p.consigne) : '<span class="doux">Touche la cible là où la fléchette est plantée.</span>');
   const suivant = p.joueurs.length > 1 ? "Joueur suivant" : "Volée suivante";
-  poser($("#actions"), fini ? `<button class="principal" data-a="revanche">Revanche</button><button data-a="annuler">Annuler le dernier</button><button data-a="quitter">Changer de jeu</button>`
-    : `<button data-a="rate" ${p.statut !== "jeu" ? "disabled" : ""}>Raté</button><button data-a="annuler" ${p.annulable ? "" : "disabled"}>Annuler</button><button class="${p.statut === "retrait" ? "principal" : ""}" style="grid-column:1/-1" data-a="suivant">${suivant}</button>`);
-  poser($("#scores"), p.joueurs.map((x, i) => `<div class="sc ${i === p.courant ? "actif" : ""}" style="--c:${x.couleur}"><i class="pastille"></i>${esc(x.nom)}<span class="doux">${esc(x.detail)}</span><span class="chiffres">${esc(x.principal)}</span></div>`).join(""));
+  poser($("#actions"), fini ? `<button class="lancer" data-a="revanche"><span>${trait("jouer")}Revanche</span></button><button data-a="annuler">Annuler le dernier</button><button data-a="quitter">Changer de jeu</button>`
+    : `<button data-a="rate" ${p.statut !== "jeu" ? "disabled" : ""}>Raté</button><button data-a="annuler" ${p.annulable ? "" : "disabled"}>Annuler</button><button class="lancer ${p.statut === "retrait" ? "" : "calme"}" data-a="suivant"><span>${suivant}</span></button>`);
+  poser($("#scores"), p.joueurs.map((x, i) => `<div class="sc ${i === p.courant ? "actif" : ""}" style="--c:${x.couleur}">${rond(x)}<span class="n">${esc(x.nom)}</span><span class="doux">${esc(x.detail)}</span><span class="chiffres">${esc(x.principal)}</span></div>`).join(""));
   $("#cible").classList.toggle("inactif", p.statut !== "jeu");
   cible.placer(p.flechettes); cible.viser(p.cibles); cible.led(E.led, E.config.halo);
 }
@@ -95,24 +178,37 @@ const titre = t => `<header><h1 class="chiffres">${esc(t)}</h1><button data-a="f
 const bascule = (cle, nom) => `<div class="reglage"><span id="l-${cle}">${nom}</span><button class="bascule" role="switch" aria-labelledby="l-${cle}" aria-checked="${E.config[cle]}" data-a="bascule" data-cle="${cle}"></button></div>`;
 const curseur = (cle, nom) => `<label class="reglage">${nom}<input type="range" min="0" max="100" step="5" value="${E.config[cle]}" data-cle="${cle}"></label>`;
 
+function reglages() {
+  const c = E.config;
+  return (E.maj && !E.partie ? `<h2>Mise à jour</h2><p>${esc(E.maj.nom)} ${E.maj.etat === "encours" ? "s’installe, la page revient toute seule." : E.maj.etat === "echec" ? ": l’installation a échoué." : "est disponible."}</p>${E.maj.notes ? `<p class="doux notes">${esc(E.maj.notes)}</p>` : ""}${E.maj.etat === "encours" ? "" : `<button class="principal" data-a="maj">${E.maj.etat === "echec" ? "Réessayer" : "Mettre à jour"}</button>`}` : "") + `<h2>Son</h2>${bascule("sons", "Bruitages")}${bascule("voix", "Annonces à voix haute")}${curseur("volume", "Volume")}<div class="reglage"><span id="l-ici">Jouer aussi les sons sur cet appareil</span><button class="bascule" role="switch" aria-labelledby="l-ici" aria-checked="${sonIci}" data-a="son-ici"></button></div><div class="reglage"><span>Vérifier le son</span><button data-a="tester-son">Écouter</button></div>
+    <h2>Joueur suivant automatique</h2>${segments([{ v: 0, nom: "Non" }, { v: 3, nom: "3 s" }, { v: 5, nom: "5 s" }, { v: 10, nom: "10 s" }], c.passage, 'data-a="passage"')}
+    <h2>Bandeau LED, simulé à l’écran</h2>${bascule("halo", "Afficher le halo")}${curseur("luminosite", "Luminosité")}${Object.entries(fixe.situations).map(([k, n]) => `<div class="reglage"><label for="led-${k}">${esc(n)}</label><span style="display:flex;gap:10px;align-items:center"><input type="color" id="led-${k}" value="${c.leds[k]}" data-cle="${k}"><button data-a="tester-led" data-id="${k}">Tester</button></span></div>`).join("")}
+    <h2>Caméras</h2><p class="doux">Pas encore branchées. Les fléchettes se placent au doigt sur la cible.</p><h2>Affichage</h2><p class="doux">Cet appareil peut aussi servir d’écran de partie.</p><a class="bouton" href="/ecran">Afficher l’écran de partie ici</a><p class="doux" style="margin-top:20px;text-align:center">Tom’s Darts, version ${esc(fixe.version)}</p>`;
+}
+
 function dessinerFeuille() {
   if (!feuille) return;
-  const f = $("#feuille"), c = E.config;
+  const f = $("#feuille");
   $("#voile").hidden = false;
   if (feuille.nom === "menu") poser(f, titre("Menu") + `<div class="pile"><button data-a="regles">Règles du jeu</button><button data-a="reglages">Réglages</button><button class="danger" data-a="abandon">${confirmer ? "Oui, abandonner cette partie" : "Quitter la partie"}</button></div>`);
-  if (feuille.nom === "regles") poser(f, titre("Règles : " + jeuActuel().nom) + `<ol>${jeuActuel().regles.map(r => `<li><strong>${esc(r.titre)}.</strong> ${esc(r.texte)}</li>`).join("")}</ol>`);
+  if (feuille.nom === "regles") poser(f, titre("Règles : " + jeuDe(feuille.x).nom) + `<ol class="regles">${jeuDe(feuille.x).regles.map(r => `<li><strong class="chiffres">${esc(r.titre)}</strong>${esc(r.texte)}</li>`).join("")}</ol>`);
   if (feuille.nom === "joueur") {
+    f._quoi = null;
     const j = E.joueurs.find(p => p.id === feuille.x);
     if (!j) return fermer();
     if (f._html !== "joueur" + j.id + confirmer) {
-      f.innerHTML = titre("Modifier") + `<form class="pile" id="renommer"><input name="nom" maxlength="14" aria-label="Prénom" value="${esc(j.nom)}"><button class="principal">Enregistrer</button><button type="button" class="danger" data-a="supprimer">${confirmer ? "Oui, supprimer ce joueur" : "Supprimer"}</button></form>`;
+      const la = !E.partie && E.salon.presents.includes(j.id);
+      f.innerHTML = titre(j.nom) + `<form class="pile" id="renommer">${la ? `${E.salon.presents[0] === j.id ? "" : `<button type="button" data-a="commence" data-id="${j.id}">Faire commencer</button>`}<button type="button" data-a="presence" data-id="${j.id}">Ne joue pas cette fois</button>` : ""}<label class="doux">Prénom</label><input name="nom" maxlength="14" aria-label="Prénom" value="${esc(j.nom)}"><button class="principal">Enregistrer</button><button type="button" class="danger" data-a="supprimer">${confirmer ? "Oui, supprimer ce joueur" : "Supprimer ce joueur"}</button></form>`;
       f._html = "joueur" + j.id + confirmer;
     }
   }
-  if (feuille.nom === "reglages") poser(f, titre("Réglages") + (E.maj && !E.partie ? `<h2>Mise à jour</h2><p>${esc(E.maj.nom)} ${E.maj.etat === "encours" ? "s’installe, la page revient toute seule." : E.maj.etat === "echec" ? ": l’installation a échoué." : "est disponible."}</p>${E.maj.notes ? `<p class="doux notes">${esc(E.maj.notes)}</p>` : ""}${E.maj.etat === "encours" ? "" : `<button class="principal" data-a="maj">${E.maj.etat === "echec" ? "Réessayer" : "Mettre à jour"}</button>`}` : "") + `<h2>Son</h2>${bascule("sons", "Bruitages")}${bascule("voix", "Annonces à voix haute")}${curseur("volume", "Volume")}<div class="reglage"><span id="l-ici">Jouer aussi les sons sur cet appareil</span><button class="bascule" role="switch" aria-labelledby="l-ici" aria-checked="${sonIci}" data-a="son-ici"></button></div><div class="reglage"><span>Vérifier le son</span><button data-a="tester-son">Écouter</button></div>
-    <h2>Joueur suivant automatique</h2>${segments([{ v: 0, nom: "Non" }, { v: 3, nom: "3 s" }, { v: 5, nom: "5 s" }, { v: 10, nom: "10 s" }], c.passage, 'data-a="passage"')}
-    <h2>Bandeau LED, simulé à l’écran</h2>${bascule("halo", "Afficher le halo")}${curseur("luminosite", "Luminosité")}${Object.entries(fixe.situations).map(([k, n]) => `<div class="reglage"><label for="led-${k}">${esc(n)}</label><span style="display:flex;gap:10px;align-items:center"><input type="color" id="led-${k}" value="${c.leds[k]}" data-cle="${k}"><button data-a="tester-led" data-id="${k}">Tester</button></span></div>`).join("")}
-    <h2>Caméras</h2><p class="doux">Pas encore branchées. Les fléchettes se placent au doigt sur la cible.</p><h2>Affichage</h2><p class="doux">Cet appareil peut aussi servir d’écran de partie.</p><a class="bouton" href="/ecran">Afficher l’écran de partie ici</a><p class="doux" style="margin-top:20px;text-align:center">Tom’s Darts, version ${esc(fixe.version)}</p>`);
+  if (feuille.nom === "reglages") poser(f, titre("Réglages") + reglages());
+  if (feuille.nom === "jeux") poser(f, titre("Tous les jeux") + `<div class="grille">${fixe.jeux.map(x => `<button data-a="jeu" data-id="${x.id}" class="${x.id === E.salon.jeu ? "choisi" : ""}"><span class="signe">${signe(x.id, E.salon.toutes[x.id])}</span><strong class="chiffres">${esc(x.nom)}</strong><small>${esc(x.resume)}</small></button>`).join("")}</div>`);
+  if (feuille.nom === "inviter") {
+    if (f._quoi !== "inviter") { f._html = null; f._quoi = "inviter"; f.innerHTML = titre("Qui joue ?") + `<div id="absents"></div><form class="ajout" id="ajout-feuille"><input name="nom" maxlength="14" placeholder="Nouveau prénom" aria-label="Prénom du joueur" autocomplete="off" enterkeyhint="done"><button>Ajouter</button></form>`; }
+    const absents = E.joueurs.filter(p => !E.salon.presents.includes(p.id));
+    poser($("#absents"), absents.length ? `<div class="equipe">${absents.map(p => `<button class="tete-joueur" data-a="presence" data-id="${p.id}">${rond(p)}<span class="n">${esc(p.nom)}</span></button>`).join("")}</div>` : "");
+  } else f._quoi = null;
   if (feuille.nom === "corriger") {
     const p = E.partie, fl = p?.volee === correction.volee && p.flechettes[correction.i];
     if (!fl) { fermer(); return; }
@@ -131,13 +227,17 @@ function dessinerFeuille() {
 }
 
 const ACTIONS = {
-  jeu: b => envoyer("jeu", { jeu: b.dataset.id }),
-  option: b => envoyer("option", { cle: b.dataset.cle, valeur: JSON.parse(b.dataset.v) }),
-  presence: b => envoyer("presence", { id: b.dataset.id }),
-  commence: b => envoyer("commence", { id: b.dataset.id }),
+  jeu: b => { fermer(); envoyer("jeu", { jeu: b.dataset.id }); },
+  jeux: () => ouvrir("jeux"),
+  inviter: () => { ouvrir("inviter"); if (!E.joueurs.some(p => !E.salon.presents.includes(p.id))) $("#ajout-feuille input").focus(); },
+  entrer: () => { accueilVu = true; sessionStorage.setItem("accueilVu", "1"); pages(); salon(); },
+  onglet: b => { onglet = b.dataset.id; pages(); if (onglet === "jouer") salon(); scrollTo(0, 0); },
+  option: b => envoyer("option", { jeu: b.dataset.jeu, cle: b.dataset.cle, valeur: JSON.parse(b.dataset.v) }),
+  presence: b => { if (feuille) fermer(); envoyer("presence", { id: b.dataset.id }); },
+  commence: b => { fermer(); envoyer("commence", { id: b.dataset.id }); },
   joueur: b => ouvrir("joueur", b.dataset.id),
   demarrer: () => envoyer("demarrer").then(() => scrollTo(0, 0)),
-  regles: () => { ouvrir("regles"); envoyer("regles", { ouvert: true }); },
+  regles: b => { ouvrir("regles", b.dataset.id || jeuActuel().id); if (!E.partie && b.dataset.id !== E.salon.jeu && b.dataset.id) envoyer("jeu", { jeu: b.dataset.id }); envoyer("regles", { ouvert: true }); },
   reglages: () => ouvrir("reglages"),
   menu: () => ouvrir("menu"),
   fermer,
@@ -152,7 +252,7 @@ const ACTIONS = {
   valider: async () => { const { i, volee, pos } = correction; if (await envoyer("corriger", { rang: i, volee, ...pos, hors: horsCible(pos) })) fermer(); },
   bascule: b => envoyer("config", { cle: b.dataset.cle, valeur: !E.config[b.dataset.cle] }),
   passage: b => envoyer("config", { cle: "passage", valeur: JSON.parse(b.dataset.v) }),
-  "son-ici": () => { sonIci = !sonIci; localStorage.setItem("sonIci", sonIci ? "1" : "0"); if (sonIci) Sons.debloquer(); dessinerFeuille(); },
+  "son-ici": () => { sonIci = !sonIci; localStorage.setItem("sonIci", sonIci ? "1" : "0"); if (sonIci) Sons.debloquer(); E.partie ? dessinerFeuille() : salon(); },
   maj: () => envoyer("mettre_a_jour"),
   "tester-son": () => envoyer("tester_son"),
   "tester-led": b => envoyer("tester_led", { situation: b.dataset.id }),
@@ -171,7 +271,9 @@ document.addEventListener("change", ev => {
 document.addEventListener("submit", async ev => {
   ev.preventDefault();
   const champ = ev.target.elements.nom;
-  if (ev.target.id === "ajout") { if (await envoyer("ajouter_joueur", { nom: champ.value })) champ.value = ""; }
+  if (ev.target.classList.contains("ajout")) {
+    if (await envoyer("ajouter_joueur", { nom: champ.value })) { champ.value = ""; if (feuille) fermer(); }
+  }
   else if (await envoyer("renommer_joueur", { id: feuille.x, nom: champ.value })) fermer();
 });
 
@@ -185,14 +287,25 @@ async function adresseFixe() {
   } catch { /* le nom ne répond pas sur ce réseau : l’adresse IP reste valable */ }
 }
 
+function pages() {
+  const jeu = !!E.partie, accueil = !jeu && !accueilVu;
+  $("#accueil").hidden = !accueil;
+  $("#partie").hidden = !jeu;
+  $("#salon").hidden = jeu || accueil;
+  document.querySelectorAll("[data-page]").forEach(p => p.hidden = p.dataset.page !== onglet);
+  document.querySelectorAll("#onglets button").forEach(b => b.setAttribute("aria-current", b.dataset.id === onglet ? "page" : "false"));
+  $("#version").textContent = "Version " + fixe.version;
+}
+
 function recevoir(e) {
   E = e;
   const nouveaux = dernierEffet === null ? [] : e.effets.filter(x => x.n > dernierEffet);
   dernierEffet = Math.max(dernierEffet ?? 0, ...e.effets.map(x => x.n));
   if (sonIci && nouveaux.length) Sons.jouer(nouveaux, e.config);
-  $("#salon").hidden = !!e.partie; $("#partie").hidden = !e.partie;
+  if (e.partie) { onglet = "jouer"; accueilVu = true; }
+  pages();
   e.partie ? partie() : salon();
-  if (feuille?.nom === "menu" && !e.partie) fermer();
+  if (feuille && (feuille.nom === "menu") !== !!e.partie && ["menu", "jeux", "inviter"].includes(feuille.nom)) fermer();
   dessinerFeuille();
 }
 (async () => {

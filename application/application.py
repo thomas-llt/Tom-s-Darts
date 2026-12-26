@@ -89,7 +89,8 @@ class Application:
         return {
             "version": self.version, "app": VERSION, "maj": self.maj, "config": self.config, "adresses": self.adresses,
             "joueurs": self.joueurs, "regles": self.regles, "led": led,
-            "salon": {**self.salon, "options": options_valides(jeu, self.salon["options"].get(jeu, {}))},
+            "salon": {**self.salon, "options": options_valides(jeu, self.salon["options"].get(jeu, {})),
+                      "toutes": {j: options_valides(j, self.salon["options"].get(j, {})) for j in JEUX}},
             "partie": self.partie.vue() if self.partie else None,
             "effets": self.effets,
         }
@@ -164,7 +165,10 @@ class Application:
 
     def do_option(self, d):
         self._au_salon()
-        jeu = self.salon["jeu"]
+        jeu = d.get("jeu", self.salon["jeu"])
+        if jeu not in JEUX:
+            raise Erreur("Ce jeu n'existe pas.")
+        self.salon["jeu"] = jeu
         o = {**options_valides(jeu, self.salon["options"].get(jeu, {})), d["cle"]: d["valeur"]}
         self.salon["options"][jeu] = options_valides(jeu, o)
 

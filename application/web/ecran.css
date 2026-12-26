@@ -10,7 +10,7 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 .ligne{display:flex;align-items:baseline;justify-content:space-between;gap:calc(3*var(--u))}
 .doux{color:var(--doux)}
 .nom{font-size:calc(8.5*var(--u));line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:.06em}
-.pastille{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--c);margin-right:.3em}
+.rond{display:inline-grid;place-items:center;flex:none;width:1.55em;height:1.55em;border-radius:50%;background:var(--c);color:#121215;font-style:normal;line-height:1}
 .geant{font-size:calc(31*var(--u));line-height:.86;margin:calc(1.5*var(--u)) 0 calc(.5*var(--u))}
 .geant.moyen{font-size:calc(22*var(--u))}
 .info{display:flex;align-items:center;gap:calc(1.6*var(--u));min-height:calc(6.4*var(--u));font-size:calc(3.8*var(--u))}
@@ -27,11 +27,11 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 .joueurs.deux{grid-template-columns:1fr 1fr}
 .j{display:flex;align-items:center;gap:calc(1.4*var(--u));padding:0 calc(2*var(--u));height:calc(7.4*var(--u));border-radius:calc(1*var(--u));background:var(--feutre);font-size:calc(3.8*var(--u));min-width:0}
 .j.actif{background:var(--c);color:#121215;font-weight:700}
-.j.actif .doux{color:inherit}.j.actif .pastille{background:#121215}
+.j.actif .doux{color:inherit}.j.actif .rond{background:#121215;color:var(--c)}
 .j .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .j .doux{font-size:calc(2.5*var(--u));margin-left:auto;white-space:nowrap}
 .j .chiffres{font-size:calc(6*var(--u));min-width:1.5em;text-align:right}
-.j .pastille{margin:0;flex:none}
+
 .j .t{flex:1;min-width:0;display:flex;align-items:baseline;gap:calc(1.4*var(--u))}
 .deux .j{font-size:calc(3.4*var(--u));padding:0 calc(1.4*var(--u))}
 .deux .j .t{display:block;line-height:1.1}.deux .j .t span{display:block}
@@ -101,3 +101,22 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 /* Les règles couvrent tout, sauf le bouton plein écran et les alertes. */
 #regles{z-index:5}
 #plein,#alerte{z-index:6}
+
+/* Même style que le téléphone : lueur rouge à l'accueil, titres en capitales, cases penchées. */
+body.lueur{background:radial-gradient(120% 75% at 50% -12%,#4a0d18 0,#260b11 45%,transparent 100%),var(--fond)}
+.nom,.accueil h1,.victoire h1,#regles h1,#regles h2{text-transform:uppercase}
+.nom{display:flex;align-items:center;gap:.22em;min-width:0}
+.nom .rond{font-size:.62em}
+.qui>span{display:inline-flex;align-items:center;gap:.4em}
+.qui .rond{font-size:1.1em}
+.j .rond{font-size:calc(3.3*var(--u));min-width:0;text-align:center}
+.deux .j .rond{font-size:0;width:calc(2*var(--u));height:calc(2*var(--u))}   /* deux colonnes : la place va aux prénoms */
+.lancers{gap:calc(2*var(--u));padding:0 calc(.8*var(--u))}
+.lancers>div{position:relative;isolation:isolate;background:none;border:0}
+.lancers>div::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:calc(1.2*var(--u));background:var(--feutre);transform:skewX(-9deg)}
+.lancers>.vide{border:0}
+.lancers>.vide::before{background:none;border:calc(.3*var(--u)) dashed var(--feutre2)}
+.lancers>.m2::before{background:#7a172a}.lancers>.m3::before{background:var(--marque)}
+.lancers>.total::before{background:var(--craie)}
+.j{border-radius:calc(1.8*var(--u))}
+#plein,#maj,#alerte{border-radius:16px}#maj button{border-radius:12px}

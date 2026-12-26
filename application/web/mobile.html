@@ -8,18 +8,35 @@
 <body>
 <p id="hors-ligne" hidden>Connexion perdue. Vérifie le wifi et que l’application tourne sur l’ordinateur.</p>
 
+<main id="accueil" hidden>
+  <div class="enseigne"><img src="logo.png" alt="Tom’s Darts"><p>Vise. Lance. Le score suit.</p></div>
+  <button class="lancer" data-a="entrer"><span><svg class="trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>Jouer</span></button>
+  <p id="version" class="doux"></p>
+</main>
+
 <main id="salon" hidden>
-  <header><p class="marque chiffres"><img src="logo.png" alt="">Tom’s Darts</p><button class="lien" data-a="reglages">Réglages</button></header>
-  <div class="deux-col">
-    <section><h1 class="chiffres titre-jeux">Choisis ton jeu</h1><div id="jeux"></div></section>
-    <section>
-      <div id="options"></div>
-      <h2>Joueurs</h2>
-      <div id="liste"></div>
-      <form id="ajout"><input name="nom" maxlength="14" placeholder="Prénom" aria-label="Prénom du joueur" autocomplete="off" enterkeyhint="done"><button>Ajouter</button></form>
+  <header><p class="marque chiffres"><img src="logo.png" alt="">Tom’s Darts</p></header>
+  <div data-page="jouer" class="deux-col">
+    <section class="choix">
+      <div id="manege"></div>
+      <div class="sous-manege"><span id="points" aria-hidden="true"></span><button class="pilule" data-a="jeux"><svg class="trait" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>Tous les jeux</button></div>
     </section>
+    <section class="panneau"><div id="equipe" class="equipe"></div></section>
   </div>
-  <footer><button class="principal" data-a="demarrer">Commencer</button></footer>
+  <div data-page="joueurs" class="colonne" hidden>
+    <h1 class="chiffres">Joueurs</h1>
+    <div id="liste"></div>
+    <form class="ajout" id="ajout"><input name="nom" maxlength="14" placeholder="Nouveau prénom" aria-label="Prénom du joueur" autocomplete="off" enterkeyhint="done"><button>Ajouter</button></form>
+  </div>
+  <div data-page="reglages" class="colonne" hidden><h1 class="chiffres">Réglages</h1><div id="reglages-page"></div></div>
+  <footer>
+    <div data-page="jouer"><button class="lancer" data-a="demarrer"></button></div>
+    <nav id="onglets" aria-label="Pages">
+      <button data-a="onglet" data-id="jouer"><svg class="trait" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Jouer</button>
+      <button data-a="onglet" data-id="joueurs"><svg class="trait" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.7-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2c2.2.9 3.5 3 3.5 5.8"/></svg>Joueurs</button>
+      <button data-a="onglet" data-id="reglages"><svg class="trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Réglages<i id="point-maj" hidden></i></button>
+    </nav>
+  </footer>
 </main>
 
 <main id="partie" hidden>
