@@ -83,7 +83,7 @@ class Requete(BaseHTTPRequestHandler):
             a = self.app.adresses
             b = io.BytesIO()
             segno.make(a[0] if a else "http://localhost", error="m").save(
-                b, kind="svg", border=2, scale=8, dark="#10211b", light="#f4ecd6", svgclass=None, omitsize=True)
+                b, kind="svg", border=2, scale=8, dark="#121215", light="#f6f4f2", svgclass=None, omitsize=True)
             return self._repondre(200, b.getvalue(), "image/svg+xml")
         f = (WEB / PAGES.get(chemin, chemin.lstrip("/"))).resolve()
         if WEB in f.parents and f.is_file() and f.suffix in TYPES:
@@ -99,6 +99,8 @@ class Requete(BaseHTTPRequestHandler):
         self.end_headers()
         ecran = self._ici() and "ecran" in self.path
         self.server.present(1, ecran)
+        if ecran and self.server.a_l_ouverture:
+            self.server.a_l_ouverture()
         try:
             v = None
             while True:
@@ -139,6 +141,7 @@ class Requete(BaseHTTPRequestHandler):
 
 class Serveur(ThreadingHTTPServer):
     daemon_threads = True
+    a_l_ouverture = None       # appelée quand l'écran de partie s'ouvre
     # Sous Windows, cette option laisserait deux copies partager le même port.
     allow_reuse_address = os.name != "nt"
 
@@ -263,6 +266,7 @@ def main():
     print(f"Tom's Darts {VERSION} est lancé.")
     print("Écran de partie  :", url)
     threading.Thread(target=suivre_reseau, daemon=True).start()
+    serveur.a_l_ouverture = maj.demander
     threading.Thread(target=maj.surveiller, daemon=True).start()
 
     def ouvrir():

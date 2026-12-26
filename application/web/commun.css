@@ -2,7 +2,9 @@
 @font-face{font-family:Chiffres;font-weight:900;src:url(polices/big-shoulders-display-latin-900-normal.woff2) format("woff2")}
 @font-face{font-family:Texte;font-weight:400;src:url(polices/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Texte;font-weight:700;src:url(polices/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
-:root{--fond:#10211b;--feutre:#1a352b;--feutre2:#26493c;--craie:#f4ecd6;--doux:#a9bfb2;--rouge:#e8503a;--vert:#35b56c;--or:#f2b632;color-scheme:dark}
+/* Noir et rouge, comme l’icône. Le rouge de la marque sert aux actions ; le dépassement et la
+   victoire ont leurs propres teintes, celles du bandeau LED. */
+:root{--fond:#121215;--feutre:#212126;--feutre2:#37373f;--craie:#f6f4f2;--doux:#aeabb0;--marque:#c4122f;--rouge:#ff4b33;--vert:#35b56c;--or:#f2b632;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 body{background:var(--fond);color:var(--craie);font-family:Texte,"Segoe UI",sans-serif}

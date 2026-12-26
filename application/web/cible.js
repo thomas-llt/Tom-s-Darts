@@ -22,7 +22,7 @@ function dessinCible() {
     const fond = pair ? "#191a1a" : "#efe3c2", vif = pair ? "#c8372d" : "#1f8a55";
     const c = (m, r1, r2, f) => `<path class="case" data-c="${n}-${m}" fill="${f}" d="${anneau(r1, r2, a)}"/>`;
     s += c(1, 15.9, 99, fond) + c(3, 99, 107, vif) + c(1, 107, 162, fond) + c(2, 162, 170, vif);
-    s += `<text x="${(196 * Math.sin(a * Math.PI / 180)).toFixed(1)}" y="${(-196 * Math.cos(a * Math.PI / 180)).toFixed(1)}" text-anchor="middle" dominant-baseline="central" class="chiffres" font-size="31" fill="#f4ecd6">${n}</text>`;
+    s += `<text x="${(196 * Math.sin(a * Math.PI / 180)).toFixed(1)}" y="${(-196 * Math.cos(a * Math.PI / 180)).toFixed(1)}" text-anchor="middle" dominant-baseline="central" class="chiffres" font-size="31" fill="#f6f4f2">${n}</text>`;
   });
   s += `<circle class="case" data-c="25-1" r="15.9" fill="#1f8a55"/><circle class="case" data-c="25-2" r="6.35" fill="#c8372d"/>`;
   let fils = [6.35, 15.9, 99, 107, 162, 170].map(r => `<circle r="${r}"/>`).join("");
@@ -59,7 +59,7 @@ function creerCible(hote) {
         g.dataset.cle = cle;
         g.setAttribute("transform", `translate(${f.x * k} ${-f.y * k})`);
         if (f.ignoree) g.setAttribute("opacity", ".45");
-        g.innerHTML = `<g class="pointe"><circle r="10.5" fill="#10211b"/><circle r="9" fill="#f2b632"/><text text-anchor="middle" dominant-baseline="central" class="chiffres" font-size="14" fill="#10211b">${i + 1}</text></g>`;
+        g.innerHTML = `<g class="pointe"><circle r="10.5" fill="#121215"/><circle r="9" fill="#f2b632"/><text text-anchor="middle" dominant-baseline="central" class="chiffres" font-size="14" fill="#121215">${i + 1}</text></g>`;
         return g;
       });
       pointes.replaceChildren(...suite);

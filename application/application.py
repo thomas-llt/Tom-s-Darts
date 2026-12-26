@@ -12,7 +12,9 @@ import leds
 from moteur import JEUX, Partie, catalogue, options_valides
 from version import VERSION
 
-COULEURS = ["#e8503a", "#f2b632", "#4aa3e0", "#c77dd6", "#5fc08a", "#f08ab0", "#9fb4c7", "#e58b3c"]
+COULEURS = ["#ff8a3d", "#f2c63a", "#4aa3e0", "#c77dd6", "#5fc08a", "#f08ab0", "#9fb4c7", "#d9c7a0"]
+# Le rouge est réservé au dépassement depuis la bêta 0.7.
+ANCIENNES_COULEURS = {"#e8503a": "#ff8a3d", "#e58b3c": "#d9c7a0", "#f2b632": "#f2c63a"}
 MAX_JOUEURS = 8
 CONFIG = {"sons": True, "voix": True, "volume": 70, "passage": 0, "halo": True, "luminosite": 80,
           "leds": {k: v[2] for k, v in leds.SITUATIONS.items()}}
@@ -46,6 +48,8 @@ class Application:
         self.config = {**CONFIG, **{k: v for k, v in r.get("config", {}).items() if k in CONFIG}}
         self.config["leds"] = {**CONFIG["leds"], **self.config["leds"]}
         self.joueurs = r.get("joueurs") or []
+        for j in self.joueurs:
+            j["couleur"] = ANCIENNES_COULEURS.get(j["couleur"], j["couleur"])
         self.salon = {"jeu": "x01", "options": {}, "presents": [], **r.get("salon", {})}
         if self.salon["jeu"] not in JEUX:
             self.salon["jeu"] = "x01"

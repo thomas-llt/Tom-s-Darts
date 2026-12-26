@@ -16,18 +16,18 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 .info{display:flex;align-items:center;gap:calc(1.6*var(--u));min-height:calc(6.4*var(--u));font-size:calc(3.8*var(--u))}
 .info b{font-family:Chiffres;font-size:calc(5.4*var(--u));background:var(--or);color:var(--fond);padding:0 .3em;border-radius:.12em}
 .info b~b{background:var(--feutre2);color:var(--craie)}
-.depasse{color:#ff7a66;font-weight:700}
+.depasse{background:var(--rouge);color:#121215;font-weight:700;padding:.1em .5em;border-radius:.2em}
 .lancers{display:grid;grid-template-columns:repeat(3,1fr) 1.15fr;gap:calc(1.4*var(--u));margin:calc(2*var(--u)) 0 calc(2.6*var(--u))}
 .lancers>div{height:calc(11*var(--u));border-radius:calc(1.2*var(--u));background:var(--feutre);display:grid;place-items:center;font-size:calc(7.5*var(--u))}
 .lancers>.vide{background:none;border:calc(.3*var(--u)) dashed var(--feutre2)}
-.lancers>.m2{background:#1f6d47}.lancers>.m3{background:#a53427}.lancers>.ignoree{opacity:.45;text-decoration:line-through}
+.lancers>.m2{background:#6b1524}.lancers>.m3{background:var(--marque)}.lancers>.ignoree{opacity:.45;text-decoration:line-through}
 .lancers>.total{background:var(--craie);color:var(--fond);grid-template-columns:auto auto;gap:.18em;align-items:baseline;align-content:center;justify-content:center}
 .lancers small{font:400 calc(2.6*var(--u)) Texte}
 .joueurs{margin-top:auto;display:grid;gap:calc(.7*var(--u))}
 .joueurs.deux{grid-template-columns:1fr 1fr}
 .j{display:flex;align-items:center;gap:calc(1.4*var(--u));padding:0 calc(2*var(--u));height:calc(7.4*var(--u));border-radius:calc(1*var(--u));background:var(--feutre);font-size:calc(3.8*var(--u));min-width:0}
-.j.actif{background:var(--c);color:#10211b;font-weight:700}
-.j.actif .doux{color:inherit}.j.actif .pastille{background:#10211b}
+.j.actif{background:var(--c);color:#121215;font-weight:700}
+.j.actif .doux{color:inherit}.j.actif .pastille{background:#121215}
 .j .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .j .doux{font-size:calc(2.5*var(--u));margin-left:auto;white-space:nowrap}
 .j .chiffres{font-size:calc(6*var(--u));min-width:1.5em;text-align:right}
@@ -41,7 +41,7 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 .cricket td{background:var(--feutre);height:calc(var(--r,6.2)*var(--u));text-align:center;padding:0}
 .cricket td:first-child{text-align:left;padding-left:calc(1.6*var(--u));border-radius:calc(1*var(--u)) 0 0 calc(1*var(--u));max-width:calc(24*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cricket td:last-child{font-size:calc(5*var(--u));border-radius:0 calc(1*var(--u)) calc(1*var(--u)) 0;padding:0 calc(1.2*var(--u))}
-.cricket .actif td{background:var(--c);color:#10211b;font-weight:700}
+.cricket .actif td{background:var(--c);color:#121215;font-weight:700}
 .cricket svg{width:calc(4*var(--u));height:calc(4*var(--u));vertical-align:middle;stroke:currentColor;stroke-width:3.2;fill:none;stroke-linecap:round}
 /* Accueil */
 .accueil h1{font-size:calc(15*var(--u));line-height:.9;margin:calc(1*var(--u)) 0 calc(2*var(--u))}
@@ -64,7 +64,7 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 #regles{position:fixed;inset:0;background:var(--fond);padding:calc(7*var(--u));display:flex;flex-direction:column;gap:calc(4*var(--u))}
 #regles h1{font-size:calc(11*var(--u));line-height:1}
 #regles ol{list-style:none;padding:0;flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:calc(5*var(--u)) calc(5*var(--u));align-content:center}
-#regles li{border-top:calc(.5*var(--u)) solid var(--or);padding-top:calc(1.6*var(--u));font-size:calc(3.5*var(--u));line-height:1.35}
+#regles li{border-top:calc(.5*var(--u)) solid var(--marque);padding-top:calc(1.6*var(--u));font-size:calc(3.5*var(--u));line-height:1.35}
 #regles h2{font-size:calc(5.4*var(--u));font-family:Chiffres;line-height:1.1;margin-bottom:calc(1*var(--u))}
 #alerte{position:fixed;left:50%;bottom:calc(2*var(--u));transform:translateX(-50%);background:var(--craie);color:var(--fond);padding:.5em 1em;border-radius:.4em;font-weight:700}
 #telecommande{position:fixed;right:12px;top:12px;color:var(--doux);font-size:15px;padding:10px;display:none}
@@ -78,7 +78,7 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
   #regles ol{grid-template-columns:1fr 1fr}
 }
 #plein{position:fixed;left:16px;bottom:16px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--feutre2);font-size:16px;font-weight:700;cursor:pointer;transition:opacity .2s}
-#plein:hover{background:#33604f}
+#plein:hover{background:#494952}
 #plein:focus-visible{outline:3px solid var(--or);outline-offset:2px}
 #plein svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4}
 /* En plein écran, le bouton et la souris disparaissent tant que rien ne bouge. */
@@ -97,4 +97,7 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 }
 #maj{position:fixed;right:20px;top:16px;display:flex;align-items:center;gap:14px;background:var(--craie);color:var(--fond);border-radius:12px;padding:8px 8px 8px 16px;font-size:16px;min-height:52px}
 #maj[hidden]{display:none}
-#maj button{border:0;border-radius:8px;background:var(--fond);color:var(--craie);font-weight:700;min-height:40px;padding:0 14px;cursor:pointer}
+#maj button{border:0;border-radius:8px;background:var(--marque);color:#fff;font-weight:700;min-height:40px;padding:0 14px;cursor:pointer}
+/* Les règles couvrent tout, sauf le bouton plein écran et les alertes. */
+#regles{z-index:5}
+#plein,#alerte{z-index:6}

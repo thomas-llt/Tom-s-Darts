@@ -4,12 +4,14 @@ import json
 import os
 import subprocess
 import threading
+import time
 import urllib.request
 
 from version import DEPOT, NUMERO, ordre
 
 ADRESSE = f"https://api.github.com/repos/{DEPOT}/releases?per_page=10"
 PAUSE = 6 * 3600
+AU_PLUS = 60      # GitHub limite les demandes : pas plus d'une par minute
 
 
 def choisir(versions, actuel):
@@ -34,12 +36,19 @@ class MiseAJour:
     def __init__(self, app, dossier, adresse=ADRESSE):
         self.app, self.dossier, self.adresse = app, dossier, adresse
         self.trouvee = None
+        self.reveil, self.derniere = threading.Event(), None
 
     def surveiller(self):
-        pause = threading.Event()
         while True:
+            self.derniere = time.monotonic()
             self.chercher()
-            pause.wait(PAUSE)
+            self.reveil.wait(PAUSE)
+            self.reveil.clear()
+
+    def demander(self):
+        """L'écran vient d'être rouvert : on regarde tout de suite."""
+        if self.derniere is not None and time.monotonic() - self.derniere > AU_PLUS:
+            self.reveil.set()
 
     def _ouvrir(self, url):
         return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "toms-darts"}), timeout=20)
@@ -49,6 +58,8 @@ class MiseAJour:
             with self._ouvrir(self.adresse) as r:
                 self.trouvee = choisir(json.load(r), NUMERO)
         except (OSError, ValueError):       # pas d'internet : on joue normalement
+            return
+        if self.app.maj and self.app.maj["etat"] == "encours":
             return
         t = self.trouvee
         self._dire({"nom": t["nom"], "notes": t["notes"], "etat": "disponible"} if t else None)
