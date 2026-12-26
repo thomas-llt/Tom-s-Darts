@@ -6,6 +6,8 @@
    victoire ont leurs propres teintes, celles du bandeau LED. */
 :root{--fond:#121215;--feutre:#212126;--feutre2:#37373f;--craie:#f6f4f2;--doux:#aeabb0;--marque:#c4122f;--rouge:#ff4b33;--vert:#35b56c;--or:#f2b632;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
+/* Pas de zoom au pincement ni au double appui ; le défilement vertical reste possible. */
+html,body,#voile,#feuille{touch-action:pan-y}
 [hidden]{display:none!important}
 body{background:var(--fond);color:var(--craie);font-family:Texte,"Segoe UI",sans-serif}
 button,input{font:inherit;color:inherit}

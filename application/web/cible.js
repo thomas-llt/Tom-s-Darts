@@ -95,4 +95,7 @@ function ecouter(recevoir, connexion, qui) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) ouvrir(); });
 }
 
+// Safari ignore « user-scalable=no » : on refuse aussi son geste de pincement.
+["gesturestart", "gesturechange"].forEach(g => document.addEventListener(g, e => e.preventDefault(), { passive: false }));
+
 function poser(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }

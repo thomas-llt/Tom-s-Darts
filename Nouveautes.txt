@@ -5,6 +5,9 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.7.1, 26 décembre 2026
+  - Zoom bloqué sur l'iPhone et l'iPad.
+
 bêta 0.7, 26 décembre 2026
   - Application en noir et rouge, comme l'icône.
   - Le logo ne cache plus le titre des règles.
