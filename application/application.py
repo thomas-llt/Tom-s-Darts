@@ -1,0 +1,332 @@
+"""État partagé entre l'écran, les télécommandes et (plus tard) les caméras."""
+import json
+import math
+import os
+import re
+import threading
+import time
+import uuid
+from pathlib import Path
+
+import leds
+from moteur import JEUX, Partie, catalogue, options_valides
+from version import VERSION
+
+COULEURS = ["#e8503a", "#f2b632", "#4aa3e0", "#c77dd6", "#5fc08a", "#f08ab0", "#9fb4c7", "#e58b3c"]
+MAX_JOUEURS = 8
+CONFIG = {"sons": True, "voix": True, "volume": 70, "passage": 0, "halo": True, "luminosite": 80,
+          "leds": {k: v[2] for k, v in leds.SITUATIONS.items()}}
+
+
+class Erreur(Exception):
+    """Message à montrer à la personne qui tient la télécommande."""
+
+
+def nombre(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        raise Erreur("Position illisible.")
+    return round(max(-400.0, min(400.0, float(v))), 2)
+
+
+class Application:
+    def __init__(self, dossier):
+        self.dossier = Path(dossier)
+        self.dossier.mkdir(parents=True, exist_ok=True)
+        self.cond = threading.Condition(threading.RLock())
+        self.version = 0
+        self.effets, self.num_effet = [], int(time.time() * 1000)
+        self.adresses = []
+        self.regles = False
+        self.maj = None            # nouvelle version trouvée
+        self.installer_maj = None
+        self.test_led = None
+        self.minuteur = None
+        self.leds = leds.Diffuseur()
+        r = self._lire("reglages.json") or {}
+        self.config = {**CONFIG, **{k: v for k, v in r.get("config", {}).items() if k in CONFIG}}
+        self.config["leds"] = {**CONFIG["leds"], **self.config["leds"]}
+        self.joueurs = r.get("joueurs") or []
+        self.salon = {"jeu": "x01", "options": {}, "presents": [], **r.get("salon", {})}
+        if self.salon["jeu"] not in JEUX:
+            self.salon["jeu"] = "x01"
+        self.partie = None
+        p = self._lire("partie.json")
+        if p:
+            try:
+                self.partie = Partie(**p)
+            except Exception as err:
+                print("Partie précédente illisible, ignorée :", err)
+
+    # Fichiers -------------------------------------------------------------
+    def _lire(self, nom):
+        try:
+            return json.loads((self.dossier / nom).read_text("utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    def _ecrire(self, nom, donnees):
+        tmp = self.dossier / (nom + ".tmp")
+        try:
+            tmp.write_text(json.dumps(donnees, ensure_ascii=False), "utf-8")
+            os.replace(tmp, self.dossier / nom)
+        except OSError as err:
+            print("Enregistrement impossible :", err)
+
+    def _sauver(self):
+        self._ecrire("reglages.json", {"config": self.config, "joueurs": self.joueurs, "salon": self.salon})
+        self._ecrire("partie.json", self.partie.sauver() if self.partie else None)
+
+    # Diffusion ------------------------------------------------------------
+    def vue(self):
+        jeu = self.salon["jeu"]
+        nom = self.test_led or leds.situation(self.partie)
+        led = leds.etat(nom, self.config)
+        self.leds.envoyer(led)
+        return {
+            "version": self.version, "app": VERSION, "maj": self.maj, "config": self.config, "adresses": self.adresses,
+            "joueurs": self.joueurs, "regles": self.regles, "led": led,
+            "salon": {**self.salon, "options": options_valides(jeu, self.salon["options"].get(jeu, {}))},
+            "partie": self.partie.vue() if self.partie else None,
+            "effets": self.effets,
+        }
+
+    def _publier(self, effets=()):
+        for e in effets or ():
+            self.num_effet += 1
+            self.effets = (self.effets + [{**e, "n": self.num_effet}])[-12:]
+        self.version += 1
+        self._programmer_passage()
+        self.cond.notify_all()
+
+    def attendre(self, vue, delai):
+        with self.cond:
+            self.cond.wait_for(lambda: self.version != vue, delai)
+            return (self.version, self.vue()) if self.version != vue else (vue, None)
+
+    def _programmer_passage(self):
+        """Passage automatique au joueur suivant, si réglé."""
+        if self.minuteur:
+            self.minuteur.cancel()
+            self.minuteur = None
+        s = self.config["passage"]
+        if s and self.partie and self.partie.moteur.statut == "retrait":
+            v = self.partie.moteur.nb_volees
+            self.minuteur = threading.Timer(s, lambda: self._passer(v))
+            self.minuteur.daemon = True
+            self.minuteur.start()
+
+    def _passer(self, volee):
+        with self.cond:
+            if self.partie and self.partie.moteur.statut == "retrait":
+                e = self.partie.suivant(volee)
+                if e is not None:
+                    self._sauver()
+                    self._publier(e)
+
+    # Actions --------------------------------------------------------------
+    def action(self, d):
+        f = getattr(self, "do_" + str(d.get("action")), None)
+        if f is None:
+            raise Erreur("Action inconnue.")
+        with self.cond:
+            try:
+                effets = f(d)
+            except (KeyError, TypeError, IndexError, ValueError):
+                raise Erreur("Demande incomplète.")
+            self._sauver()
+            self._publier(effets)
+
+    def _en_partie(self):
+        if not self.partie:
+            raise Erreur("Aucune partie en cours.")
+        return self.partie
+
+    def _au_salon(self):
+        if self.partie:
+            raise Erreur("Une partie est en cours.")
+
+    def _joueur(self, ident):
+        j = next((j for j in self.joueurs if j["id"] == ident), None)
+        if not j:
+            raise Erreur("Ce joueur n'existe plus.")
+        return j
+
+    def do_jeu(self, d):
+        self._au_salon()
+        if d["jeu"] not in JEUX:
+            raise Erreur("Ce jeu n'existe pas.")
+        self.salon["jeu"] = d["jeu"]
+        return [{"son": "choix", "dire": ""}]
+
+    def do_option(self, d):
+        self._au_salon()
+        jeu = self.salon["jeu"]
+        o = {**options_valides(jeu, self.salon["options"].get(jeu, {})), d["cle"]: d["valeur"]}
+        self.salon["options"][jeu] = options_valides(jeu, o)
+
+    def do_regles(self, d):
+        self.regles = bool(d["ouvert"])
+
+    def _nom(self, brut, sauf=None):
+        nom = re.sub(r"\s+", " ", str(brut)).strip()[:14]
+        if not nom:
+            raise Erreur("Écris un prénom.")
+        if any(j["nom"].lower() == nom.lower() and j["id"] != sauf for j in self.joueurs):
+            raise Erreur("Ce prénom est déjà pris.")
+        return nom
+
+    def do_ajouter_joueur(self, d):
+        nom = self._nom(d["nom"])
+        prises = [j["couleur"] for j in self.joueurs]
+        couleur = min(COULEURS, key=lambda c: (prises.count(c), COULEURS.index(c)))
+        j = {"id": uuid.uuid4().hex[:8], "nom": nom, "couleur": couleur}
+        self.joueurs.append(j)
+        if len(self.salon["presents"]) < MAX_JOUEURS:
+            self.salon["presents"].append(j["id"])
+
+    def do_renommer_joueur(self, d):
+        self._joueur(d["id"])["nom"] = self._nom(d["nom"], d["id"])
+
+    def do_supprimer_joueur(self, d):
+        self.joueurs.remove(self._joueur(d["id"]))
+        self.salon["presents"] = [i for i in self.salon["presents"] if i != d["id"]]
+
+    def do_presence(self, d):
+        self._joueur(d["id"])
+        p = self.salon["presents"]
+        if d["id"] in p:
+            p.remove(d["id"])
+        elif len(p) >= MAX_JOUEURS:
+            raise Erreur(f"{MAX_JOUEURS} joueurs au maximum.")
+        else:
+            p.append(d["id"])
+
+    def do_commence(self, d):
+        """Ce joueur passe en premier, l'ordre des autres ne change pas."""
+        p = self.salon["presents"]
+        p.insert(0, p.pop(p.index(d["id"])))
+
+    def do_demarrer(self, d):
+        self._au_salon()
+        jeu = self.salon["jeu"]
+        js = [dict(self._joueur(i)) for i in self.salon["presents"]]
+        mini = JEUX[jeu].min_joueurs
+        if len(js) < mini:
+            raise Erreur("Ajoute au moins un joueur." if mini == 1 else f"Il faut au moins {mini} joueurs.")
+        return self._lancer_partie(jeu, js, self.salon["options"].get(jeu, {}))
+
+    def _lancer_partie(self, jeu, joueurs, options):
+        self.partie = Partie(jeu, joueurs, options)
+        self.regles = False
+        return [{"son": "debut", "dire": f"{joueurs[0]['nom']} commence"}]
+
+    def do_revanche(self, d):
+        p = self._en_partie()
+        if p.moteur.statut != "fini":
+            raise Erreur("La partie n'est pas terminée.")
+        return self._lancer_partie(p.jeu, p.joueurs[1:] + p.joueurs[:1], p.options)
+
+    def do_quitter(self, d):
+        self.partie, self.regles = None, False
+
+    def do_flechette(self, d):
+        return self._flechette(d, "manuel")
+
+    def _flechette(self, d, source):
+        p = self._en_partie()
+        hors = bool(d.get("hors"))
+        x, y = (0.0, 200.0) if hors and "x" not in d else (nombre(d["x"]), nombre(d["y"]))
+        c = d.get("confiance")
+        e = p.flechette(x, y, source, hors, None if c is None else nombre(c))
+        if e is None:
+            raise Erreur("La partie est terminée." if p.moteur.statut == "fini"
+                         else "Retire les fléchettes, puis passe au joueur suivant.")
+        self.regles = False
+        return e
+
+    def do_suivant(self, d):
+        return self._en_partie().suivant(d.get("volee"))
+
+    def do_annuler(self, d):
+        if not self._en_partie().annuler():
+            raise Erreur("Rien à annuler.")
+        return [{"son": "annule", "dire": ""}]
+
+    def do_corriger(self, d):
+        p = self._en_partie()
+        rang = d["rang"]
+        if d.get("volee") != p.moteur.nb_volees or not isinstance(rang, int) or not 0 <= rang < len(p.index_volee()):
+            raise Erreur("Cette fléchette n'est plus en jeu.")
+        hors = bool(d.get("hors"))
+        avant, apres, effets = p.corriger(rang, nombre(d["x"]), nombre(d["y"]), hors)
+        self._noter_correction(avant, apres)
+        return effets or [{"son": "annule", "dire": ""}]
+
+    def _noter_correction(self, avant, apres):
+        """Garde les corrections : elles serviront à entraîner la détection."""
+        def pos(e):
+            return {k: e.get(k) for k in ("x", "y", "hors")}
+        ligne = {"date": time.strftime("%Y-%m-%dT%H:%M:%S"), "source": avant.get("source"),
+                 "confiance": avant.get("confiance"), "avant": pos(avant), "apres": pos(apres)}
+        try:
+            with open(self.dossier / "corrections.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps(ligne) + "\n")
+        except OSError as err:
+            print("Correction non enregistrée :", err)
+
+    def do_config(self, d):
+        cle, v = d["cle"], d["valeur"]
+        if cle in ("sons", "voix", "halo"):
+            self.config[cle] = bool(v)
+        elif cle in ("volume", "luminosite"):
+            self.config[cle] = max(0, min(100, int(v)))
+        elif cle == "passage" and v in (0, 3, 5, 10):
+            self.config[cle] = v
+        elif cle in self.config["leds"] and re.fullmatch(r"#[0-9a-fA-F]{6}", str(v)):
+            self.config["leds"][cle] = v
+            return self.do_tester_led({"situation": cle})
+        else:
+            raise Erreur("Réglage inconnu.")
+        return [{"son": "choix", "dire": ""}] if cle == "volume" else None
+
+    def do_tester_led(self, d):
+        if d["situation"] not in leds.SITUATIONS:
+            raise Erreur("Réglage inconnu.")
+        self.test_led = d["situation"]
+        jeton = self.jeton = object()
+
+        def fin():
+            with self.cond:
+                if self.jeton is jeton:
+                    self.test_led = None
+                    self._publier()
+        t = threading.Timer(3, fin)
+        t.daemon = True
+        t.start()
+
+    def do_mettre_a_jour(self, d):
+        self._au_salon()
+        if not self.maj or not self.installer_maj:
+            raise Erreur("Aucune mise à jour à installer.")
+        self.installer_maj()
+
+    def do_tester_son(self, d):
+        return [{"son": "triple", "dire": "Cent quatre-vingts !"}]
+
+    # Entrée des caméras ---------------------------------------------------
+    def capteur(self, d):
+        """{"type": "flechette", "x": mm, "y": mm, "confiance": 0-1} ou {"type": "retrait"}"""
+        with self.cond:
+            if d.get("type") == "flechette":
+                effets = self._flechette(d, "camera")
+            elif d.get("type") == "retrait":
+                p = self._en_partie()
+                effets = p.suivant() if p.moteur.volee else None
+            else:
+                raise Erreur("Type inconnu.")
+            self._sauver()
+            self._publier(effets)
+
+
+def donnees_fixes():
+    return {"version": VERSION, "jeux": catalogue(), "situations": {k: v[0] for k, v in leds.SITUATIONS.items()}}

@@ -1,0 +1,33 @@
+TOM'S DARTS, NOUVEAUTÉS
+
+Règle des numéros
+  bêta 0.x    phase de test, le numéro monte à chaque ajout
+  bêta 0.x.y  correction sans nouveauté
+  1.0         première vraie version, quand Thomas la valide
+
+bêta 0.5, 26 décembre 2026
+  - Installateur Windows, avec une icône sur le bureau.
+  - Joueurs, réglages et corrections rangés hors du programme. Ceux des
+    versions en zip sont repris au premier lancement.
+  - Adresse fixe pour le téléphone : toms-darts.local
+  - Mise à jour en un clic quand une nouvelle version est publiée.
+  - L'application s'arrête seule quand plus personne ne l'utilise.
+
+bêta 0.4, 26 décembre 2026
+  - L'application s'appelle maintenant Tom's Darts.
+  - Nouveau logo, aussi utilisé comme icône sur l'iPhone et l'iPad.
+
+bêta 0.3, 26 décembre 2026
+  - Le numéro de version s'affiche à l'accueil de l'écran de partie,
+    dans les réglages du téléphone et dans la fenêtre noire.
+  - Ce fichier de nouveautés.
+
+bêta 0.2, 26 décembre 2026 (livrée sous le nom « v2 »)
+  - Bouton plein écran sur l'écran de partie.
+
+bêta 0.1, 26 décembre 2026 (livrée sous le nom « v1 »)
+  - Écran de partie, télécommande iPhone et iPad, réglages.
+  - 8 jeux : 301/501, Cricket, Tour de l'horloge, Killer, Shanghai,
+    La moitié, Plus haut score, Entraînement.
+  - Bruitages, annonces en français, LED simulées.
+  - Correction d'une pointe au doigt.

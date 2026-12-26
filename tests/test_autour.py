@@ -1,0 +1,133 @@
+"""Données, nom local, mise à jour et serveur."""
+import hashlib
+import json
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / "application"))
+import nom_local  # noqa: E402
+from application import Application, Erreur  # noqa: E402
+from donnees import reprendre_anciennes  # noqa: E402
+from miseajour import MiseAJour, choisir  # noqa: E402
+
+OUVRE = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def version(n, **k):
+    return {"tag_name": f"beta-{n}", "name": f"bêta {n}", "body": "Du neuf", "draft": False,
+            "assets": [{"name": "a.exe", "browser_download_url": "http://x/a.exe", "digest": "sha256:ab"}], **k}
+
+
+class Donnees(unittest.TestCase):
+    def test_reprise(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            for n, contenu in (("Toms-Darts/Toms-Darts", "bon"), ("AutreAppli", "intrus")):
+                (t / n / "donnees").mkdir(parents=True)
+                (t / n / "donnees" / "reglages.json").write_text(contenu)
+            (t / "Toms-Darts/Toms-Darts/application").mkdir()
+            (t / "Toms-Darts/Toms-Darts/application/serveur.py").touch()
+            self.assertTrue(reprendre_anciennes(t / "neuf", [t]))
+            self.assertEqual((t / "neuf/reglages.json").read_text(), "bon")
+            self.assertIsNone(reprendre_anciennes(t / "neuf", [t]))      # jamais deux fois
+
+
+class NomLocal(unittest.TestCase):
+    def test_question_et_reponse(self):
+        q = struct.pack("!HHHHHH", 7, 0, 1, 0, 0, 0) + nom_local.coder_nom("Toms-Darts.local") + struct.pack("!HH", 1, 0x8001)
+        self.assertEqual(nom_local.questions(q), [("toms-darts.local", 1, True)])
+        r = nom_local.reponse("192.168.1.20", 7)
+        self.assertIn(socket.inet_aton("192.168.1.20"), r)
+        self.assertEqual(nom_local.questions(r), [])
+
+
+class Versions(unittest.TestCase):
+    def test_choix(self):
+        l = [version("0.6"), version("0.10"), version("0.9"), version("0.99", draft=True), {"tag_name": "autre"},
+             version("0.50", assets=[])]
+        self.assertEqual(choisir(l, "0.5")["numero"], "0.10")
+        self.assertIsNone(choisir(l, "0.10"))
+        self.assertEqual(choisir([version("0.5.1")], "0.5")["numero"], "0.5.1")
+
+    def test_telechargement(self):
+        corps = b"installateur" * 1000
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def do_GET(self):
+                d = corps if self.path == "/a.exe" else json.dumps(self.server.liste).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(d)))
+                self.end_headers()
+                self.wfile.write(d)
+        s = HTTPServer(("127.0.0.1", 0), H)
+        url = f"http://127.0.0.1:{s.server_port}"
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        for empreinte, attendu in ((hashlib.sha256(corps).hexdigest(), "encours"), ("00", "echec")):
+            s.liste = [version("9.0", assets=[{"name": "a.exe", "browser_download_url": url + "/a.exe",
+                                              "digest": "sha256:" + empreinte}])]
+            with tempfile.TemporaryDirectory() as t:
+                app = Application(t)
+                m = MiseAJour(app, Path(t), url)
+                m._ouvrir = lambda u: OUVRE.open(u, timeout=5)
+                lances = []
+                m.lancer = lambda f: lances.append(f.read_bytes())
+                m.chercher()
+                self.assertEqual(app.maj["etat"], "disponible")
+                app.maj = {**app.maj, "etat": "encours"}
+                m._installer()
+                self.assertEqual(app.maj["etat"], attendu)
+                self.assertEqual(lances, [corps] if attendu == "encours" else [])
+        s.shutdown()
+        s.server_close()
+
+    def test_pas_pendant_une_partie(self):
+        with tempfile.TemporaryDirectory() as t:
+            app = Application(t)
+            app.action({"action": "ajouter_joueur", "nom": "Zoé"})
+            app.action({"action": "demarrer"})
+            with self.assertRaises(Erreur):
+                app.action({"action": "mettre_a_jour"})
+
+
+class Serveur(unittest.TestCase):
+    def test_vie_du_serveur(self):
+        port = 18190
+        with tempfile.TemporaryDirectory() as t:
+            cmd = [sys.executable, str(RACINE / "application/serveur.py"), "--port", str(port)]
+            p = subprocess.Popen(cmd + ["--sans-ecran", "--donnees", t], stdout=subprocess.DEVNULL)
+            u = f"http://127.0.0.1:{port}"
+            try:
+                for _ in range(60):
+                    try:
+                        with OUVRE.open(u + "/api/bonjour", timeout=2) as r:
+                            self.assertEqual(json.load(r)["application"], "flechettes")
+                        break
+                    except urllib.error.URLError:
+                        time.sleep(.25)
+                for chemin in ("/", "/ecran", "/icone-180.png", "/logo.svg", "/qr.svg", "/api/fixe"):
+                    OUVRE.open(u + chemin, timeout=5).close()
+                for mauvais in ("/../version.py", "/%2e%2e/version.py", "/rien"):
+                    with self.assertRaises(urllib.error.HTTPError) as e:
+                        OUVRE.open(u + mauvais, timeout=5)
+                    e.exception.close()
+                subprocess.run(cmd + ["--arreter"], check=True, timeout=30)
+                self.assertEqual(p.wait(10), 0)
+            finally:
+                p.kill()
+                p.wait()
+
+
+if __name__ == "__main__":
+    unittest.main()

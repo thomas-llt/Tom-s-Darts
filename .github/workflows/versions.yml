@@ -1,0 +1,54 @@
+name: Tests et versions
+# À chaque envoi : tests, installateur, essai sur un vrai Windows.
+# Sur main, une nouvelle version est publiée quand le numéro de application/version.py change.
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    outputs:
+      numero: ${{ steps.v.outputs.numero }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python -m unittest discover -s tests
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+      - run: python outils/construire.py
+      - id: v
+        run: echo "numero=$(python -c 'import sys; sys.path.insert(0, "application"); import version; print(version.NUMERO)')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installateur
+          path: |
+            sortie/*.exe
+            sortie/notes.txt
+  windows:
+    needs: construire
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installateur, path: sortie }
+      - shell: pwsh
+        run: ./tests/installation.ps1 (Get-Item sortie/*.exe).FullName
+  publier:
+    needs: [construire, windows]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMERO: ${{ needs.construire.outputs.numero }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: installateur, path: sortie }
+      - run: |
+          if gh release view "beta-$NUMERO" >/dev/null 2>&1; then echo "Déjà publiée"; exit 0; fi
+          gh release create "beta-$NUMERO" sortie/*.exe --target "$GITHUB_SHA" --prerelease --title "bêta $NUMERO" --notes-file sortie/notes.txt

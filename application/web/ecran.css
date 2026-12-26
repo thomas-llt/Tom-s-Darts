@@ -1,0 +1,99 @@
+/* L'écran se lit à plus de deux mètres : tout est dimensionné sur la hauteur. */
+:root{--u:min(1vh,.5625vw)}
+html,body{height:100%;overflow:hidden}
+body{font-size:calc(3*var(--u));cursor:default}
+main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:minmax(0,1fr);align-items:center}
+.gauche{display:grid;place-items:center}
+#cible{width:calc(70*var(--u))}
+.halo{filter:blur(calc(2.2*var(--u)))}
+#droite{height:100%;padding:calc(6*var(--u)) calc(6*var(--u)) calc(6*var(--u)) calc(1*var(--u));display:flex;flex-direction:column;min-width:0}
+.ligne{display:flex;align-items:baseline;justify-content:space-between;gap:calc(3*var(--u))}
+.doux{color:var(--doux)}
+.nom{font-size:calc(8.5*var(--u));line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:.06em}
+.pastille{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--c);margin-right:.3em}
+.geant{font-size:calc(31*var(--u));line-height:.86;margin:calc(1.5*var(--u)) 0 calc(.5*var(--u))}
+.geant.moyen{font-size:calc(22*var(--u))}
+.info{display:flex;align-items:center;gap:calc(1.6*var(--u));min-height:calc(6.4*var(--u));font-size:calc(3.8*var(--u))}
+.info b{font-family:Chiffres;font-size:calc(5.4*var(--u));background:var(--or);color:var(--fond);padding:0 .3em;border-radius:.12em}
+.info b~b{background:var(--feutre2);color:var(--craie)}
+.depasse{color:#ff7a66;font-weight:700}
+.lancers{display:grid;grid-template-columns:repeat(3,1fr) 1.15fr;gap:calc(1.4*var(--u));margin:calc(2*var(--u)) 0 calc(2.6*var(--u))}
+.lancers>div{height:calc(11*var(--u));border-radius:calc(1.2*var(--u));background:var(--feutre);display:grid;place-items:center;font-size:calc(7.5*var(--u))}
+.lancers>.vide{background:none;border:calc(.3*var(--u)) dashed var(--feutre2)}
+.lancers>.m2{background:#1f6d47}.lancers>.m3{background:#a53427}.lancers>.ignoree{opacity:.45;text-decoration:line-through}
+.lancers>.total{background:var(--craie);color:var(--fond);grid-template-columns:auto auto;gap:.18em;align-items:baseline;align-content:center;justify-content:center}
+.lancers small{font:400 calc(2.6*var(--u)) Texte}
+.joueurs{margin-top:auto;display:grid;gap:calc(.7*var(--u))}
+.joueurs.deux{grid-template-columns:1fr 1fr}
+.j{display:flex;align-items:center;gap:calc(1.4*var(--u));padding:0 calc(2*var(--u));height:calc(7.4*var(--u));border-radius:calc(1*var(--u));background:var(--feutre);font-size:calc(3.8*var(--u));min-width:0}
+.j.actif{background:var(--c);color:#10211b;font-weight:700}
+.j.actif .doux{color:inherit}.j.actif .pastille{background:#10211b}
+.j .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.j .doux{font-size:calc(2.5*var(--u));margin-left:auto;white-space:nowrap}
+.j .chiffres{font-size:calc(6*var(--u));min-width:1.5em;text-align:right}
+.j .pastille{margin:0;flex:none}
+.j .t{flex:1;min-width:0;display:flex;align-items:baseline;gap:calc(1.4*var(--u))}
+.deux .j{font-size:calc(3.4*var(--u));padding:0 calc(1.4*var(--u))}
+.deux .j .t{display:block;line-height:1.1}.deux .j .t span{display:block}
+.deux .j .doux{font-size:calc(2.2*var(--u));overflow:hidden;text-overflow:ellipsis}
+.cricket{margin-top:auto;border-collapse:separate;border-spacing:0 calc(.6*var(--u));width:100%;font-size:calc(3.3*var(--u))}
+.cricket th{font-family:Chiffres;font-size:calc(4.2*var(--u));color:var(--doux);font-weight:900}
+.cricket td{background:var(--feutre);height:calc(var(--r,6.2)*var(--u));text-align:center;padding:0}
+.cricket td:first-child{text-align:left;padding-left:calc(1.6*var(--u));border-radius:calc(1*var(--u)) 0 0 calc(1*var(--u));max-width:calc(24*var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cricket td:last-child{font-size:calc(5*var(--u));border-radius:0 calc(1*var(--u)) calc(1*var(--u)) 0;padding:0 calc(1.2*var(--u))}
+.cricket .actif td{background:var(--c);color:#10211b;font-weight:700}
+.cricket svg{width:calc(4*var(--u));height:calc(4*var(--u));vertical-align:middle;stroke:currentColor;stroke-width:3.2;fill:none;stroke-linecap:round}
+/* Accueil */
+.accueil h1{font-size:calc(15*var(--u));line-height:.9;margin:calc(1*var(--u)) 0 calc(2*var(--u))}
+.accueil .resume{font-size:calc(4.2*var(--u))}
+.opts{display:flex;flex-wrap:wrap;gap:calc(1*var(--u)) calc(4*var(--u));margin-top:calc(3*var(--u));font-size:calc(3.3*var(--u))}
+.qui{display:flex;flex-wrap:wrap;gap:calc(1*var(--u)) calc(3*var(--u));margin-top:calc(4*var(--u));font-size:calc(4*var(--u))}
+.qr{margin-top:auto;display:flex;gap:calc(3*var(--u));align-items:center}
+.qr img{width:calc(25*var(--u));height:calc(25*var(--u));border-radius:calc(1*var(--u))}
+.qr strong{display:block;font-size:calc(3.8*var(--u));margin-bottom:calc(1*var(--u))}
+.qr p+p{margin-top:calc(1*var(--u));font-size:calc(2.5*var(--u))}
+/* Victoire */
+.victoire{justify-content:center}
+.victoire h1{font-size:calc(17*var(--u));line-height:.95;overflow-wrap:anywhere}
+.victoire .gagne{font-size:calc(5*var(--u));color:#6fe39d;font-weight:700}
+.victoire .stats{font-size:calc(4*var(--u));margin:calc(2*var(--u)) 0 calc(5*var(--u))}
+.victoire .stats{display:flex;flex-wrap:wrap;gap:0 calc(4*var(--u))}
+.victoire .joueurs{margin-top:0}
+.victoire .j.actif{background:var(--vert)}
+/* Règles */
+#regles{position:fixed;inset:0;background:var(--fond);padding:calc(7*var(--u));display:flex;flex-direction:column;gap:calc(4*var(--u))}
+#regles h1{font-size:calc(11*var(--u));line-height:1}
+#regles ol{list-style:none;padding:0;flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:calc(5*var(--u)) calc(5*var(--u));align-content:center}
+#regles li{border-top:calc(.5*var(--u)) solid var(--or);padding-top:calc(1.6*var(--u));font-size:calc(3.5*var(--u));line-height:1.35}
+#regles h2{font-size:calc(5.4*var(--u));font-family:Chiffres;line-height:1.1;margin-bottom:calc(1*var(--u))}
+#alerte{position:fixed;left:50%;bottom:calc(2*var(--u));transform:translateX(-50%);background:var(--craie);color:var(--fond);padding:.5em 1em;border-radius:.4em;font-weight:700}
+#telecommande{position:fixed;right:12px;top:12px;color:var(--doux);font-size:15px;padding:10px;display:none}
+@media (pointer:coarse){#telecommande{display:block}}
+/* Tablette posée debout : la cible au-dessus, le score en dessous. */
+@media (max-aspect-ratio:1/1){
+  :root{--u:min(.56vh,1.05vw)}
+  main{grid-template-columns:1fr;grid-template-rows:46% minmax(0,1fr)}
+  #droite{padding:calc(2*var(--u)) 5vw calc(5*var(--u));height:100%}
+  
+  #regles ol{grid-template-columns:1fr 1fr}
+}
+#plein{position:fixed;left:16px;bottom:16px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--feutre2);font-size:16px;font-weight:700;cursor:pointer;transition:opacity .2s}
+#plein:hover{background:#33604f}
+#plein:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+#plein svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4}
+/* En plein écran, le bouton et la souris disparaissent tant que rien ne bouge. */
+.plein.calme{cursor:none}
+.plein.calme #plein:not(:focus-visible){opacity:0;pointer-events:none}
+#version{position:fixed;right:20px;bottom:16px;font-size:15px;color:var(--doux)}
+#marque{position:fixed;left:calc(4*var(--u));top:calc(3.5*var(--u));display:flex;align-items:center;gap:calc(1.6*var(--u));font-size:calc(5.4*var(--u));line-height:1}
+#marque img{width:calc(8*var(--u));height:calc(8*var(--u));border-radius:22%}
+/* L'alerte se range à droite du bouton plein écran, sous la cible, sans couvrir le code à scanner. */
+#alerte{left:236px;bottom:16px;transform:none;font-size:16px;min-height:44px;display:flex;align-items:center;padding:0 16px}
+@media (max-aspect-ratio:1/1){
+  .gauche{align-self:end}
+  #cible{width:min(calc(66*var(--u)),76vw)}
+  #droite{padding-bottom:84px}
+}
+#maj{position:fixed;right:20px;top:16px;display:flex;align-items:center;gap:14px;background:var(--craie);color:var(--fond);border-radius:12px;padding:8px 8px 8px 16px;font-size:16px;min-height:52px}
+#maj[hidden]{display:none}
+#maj button{border:0;border-radius:8px;background:var(--fond);color:var(--craie);font-weight:700;min-height:40px;padding:0 14px;cursor:pointer}

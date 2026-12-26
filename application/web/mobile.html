@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Tom’s Darts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tom’s Darts">
+<meta name="theme-color" content="#10211b"><link rel="apple-touch-icon" sizes="180x180" href="icone-180.png"><link rel="icon" href="logo.svg"><link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="commun.css"><link rel="stylesheet" href="mobile.css"></head>
+<body>
+<p id="hors-ligne" hidden>Connexion perdue. Vérifie le wifi et que l’application tourne sur l’ordinateur.</p>
+
+<main id="salon" hidden>
+  <header><p class="marque chiffres"><img src="logo.svg" alt="">Tom’s Darts</p><button class="lien" data-a="reglages">Réglages</button></header>
+  <div class="deux-col">
+    <section><h1 class="chiffres titre-jeux">Choisis ton jeu</h1><div id="jeux"></div></section>
+    <section>
+      <div id="options"></div>
+      <h2>Joueurs</h2>
+      <div id="liste"></div>
+      <form id="ajout"><input name="nom" maxlength="14" placeholder="Prénom" aria-label="Prénom du joueur" autocomplete="off" enterkeyhint="done"><button>Ajouter</button></form>
+    </section>
+  </div>
+  <footer><button class="principal" data-a="demarrer">Commencer</button></footer>
+</main>
+
+<main id="partie" hidden>
+  <header id="tete"></header>
+  <div class="terrain">
+    <div class="cote"><div id="lancers"></div><p id="info"></p></div>
+    <div id="cible"></div>
+    <div class="cote bas"><div id="actions"></div><div id="scores"></div></div>
+  </div>
+</main>
+
+<div id="loupe" hidden><svg viewBox="-28 -28 56 56"><use href="#dessin-cible"/><g id="mire"><circle r="1.4" fill="#f2b632"/><path d="M-9 0h6M9 0h-6M0-9v6M0 9v-6" stroke="#f2b632" stroke-width="1"/></g></svg><strong class="chiffres"></strong></div>
+
+<div id="voile" hidden><div id="feuille" role="dialog" aria-modal="true"></div></div>
+<p id="message" role="status" hidden></p>
+<script src="cible.js"></script><script src="sons.js"></script><script src="mobile.js"></script>
+</body></html>

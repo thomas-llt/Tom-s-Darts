@@ -1,0 +1,22 @@
+@font-face{font-family:Chiffres;font-weight:700;src:url(polices/big-shoulders-display-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Chiffres;font-weight:900;src:url(polices/big-shoulders-display-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:Texte;font-weight:400;src:url(polices/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Texte;font-weight:700;src:url(polices/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
+:root{--fond:#10211b;--feutre:#1a352b;--feutre2:#26493c;--craie:#f4ecd6;--doux:#a9bfb2;--rouge:#e8503a;--vert:#35b56c;--or:#f2b632;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--fond);color:var(--craie);font-family:Texte,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+.chiffres{font-family:Chiffres,Impact,sans-serif;font-weight:900;font-variant-numeric:lining-nums}
+.boite-cible{position:relative;aspect-ratio:1;isolation:isolate}
+.boite-cible svg{display:block;width:100%;height:100%;overflow:visible}
+.halo{position:absolute;inset:-7%;border-radius:50%;z-index:-1;filter:blur(1.6vmin);will-change:transform,opacity;transition:background-color .35s}
+.halo.tourne{animation:tourner 2.4s linear infinite}
+.halo.pulse{animation:pulser 1.1s ease-in-out infinite alternate}
+@keyframes tourner{to{transform:rotate(1turn)}}
+@keyframes pulser{from{transform:scale(.97)}to{transform:scale(1.04)}}
+.case.visee{animation:viser 1s ease-in-out infinite alternate}
+@keyframes viser{from{fill:var(--or)}to{fill:#fff3c9}}
+.pointe{animation:planter .22s cubic-bezier(.2,1.6,.4,1)}
+@keyframes planter{from{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.halo.tourne{animation-duration:12s}.halo.pulse,.pointe{animation:none}}
