@@ -5,6 +5,10 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.7, à venir
+  - L'écran d'accueil affiche aussi l'adresse fixe complète,
+    toms-darts.local:8180
+
 bêta 0.6, 26 décembre 2026
   - Nouvelle icône, dessinée par Thomas, sur le bureau, l'iPhone, l'iPad
     et l'écran d'accueil.
@@ -13,7 +17,7 @@ bêta 0.5, 26 décembre 2026
   - Installateur Windows, avec une icône sur le bureau.
   - Joueurs, réglages et corrections rangés hors du programme. Ceux des
     versions en zip sont repris au premier lancement.
-  - Adresse fixe pour le téléphone : toms-darts.local
+  - Adresse fixe pour le téléphone : toms-darts.local:8180
   - Mise à jour en un clic quand une nouvelle version est publiée.
   - L'application s'arrête seule quand plus personne ne l'utilise.
 

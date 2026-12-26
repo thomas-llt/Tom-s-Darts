@@ -51,7 +51,7 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 .qr{margin-top:auto;display:flex;gap:calc(3*var(--u));align-items:center}
 .qr img{width:calc(25*var(--u));height:calc(25*var(--u));border-radius:calc(1*var(--u))}
 .qr strong{display:block;font-size:calc(3.8*var(--u));margin-bottom:calc(1*var(--u))}
-.qr p+p{margin-top:calc(1*var(--u));font-size:calc(2.5*var(--u))}
+.qr p.doux{margin-top:calc(1*var(--u));font-size:calc(2.5*var(--u))}
 /* Victoire */
 .victoire{justify-content:center}
 .victoire h1{font-size:calc(17*var(--u));line-height:.95;overflow-wrap:anywhere}
