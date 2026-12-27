@@ -42,7 +42,8 @@ class Application:
         self.regles = False
         self.maj = None            # nouvelle version trouvée
         self.installer_maj = None
-        self.test_led = None
+        self.led_breve = None      # essai depuis les réglages, double ou triple
+        self.num_led = 0
         self.minuteur = None
         self.leds = leds.Diffuseur()
         r = self._lire("reglages.json") or {}
@@ -84,8 +85,10 @@ class Application:
     # Diffusion ------------------------------------------------------------
     def vue(self):
         jeu = self.salon["jeu"]
-        nom = self.test_led or leds.situation(self.partie)
+        nom = self.led_breve or leds.situation(self.partie)
         led = leds.etat(nom, self.config)
+        if nom in leds.DUREES:
+            led["n"] = self.num_led
         self.leds.envoyer(led)
         return {
             "version": self.version, "app": VERSION, "maj": self.maj, "config": self.config, "adresses": self.adresses,
@@ -135,6 +138,8 @@ class Application:
         if f is None:
             raise Erreur("Action inconnue.")
         with self.cond:
+            if d["action"] != "config":
+                self.led_breve = None
             try:
                 effets = f(d)
             except (KeyError, TypeError, IndexError, ValueError):
@@ -265,6 +270,10 @@ class Application:
             raise Erreur("La partie est terminée." if p.moteur.statut == "fini"
                          else "Retire les fléchettes, puis passe au joueur suivant.")
         self.regles = False
+        if leds.situation(p) == "jeu":     # une victoire ou un dépassement passe avant
+            m = p.moteur.volee[-1]["t"].m
+            if m >= 2:
+                self._montrer_led("double" if m == 2 else "triple")
         return e
 
     def do_suivant(self, d):
@@ -318,15 +327,20 @@ class Application:
     def do_tester_led(self, d):
         if d["situation"] not in leds.SITUATIONS:
             raise Erreur("Réglage inconnu.")
-        self.test_led = d["situation"]
+        self._montrer_led(d["situation"])
+
+    def _montrer_led(self, nom):
+        """Montre une situation un court instant, puis revient à celle de la partie."""
+        self.led_breve = nom
+        self.num_led += 1
         jeton = self.jeton = object()
 
         def fin():
             with self.cond:
                 if self.jeton is jeton:
-                    self.test_led = None
+                    self.led_breve = None
                     self._publier()
-        t = threading.Timer(3, fin)
+        t = threading.Timer(leds.DUREES.get(nom, 3), fin)
         t.daemon = True
         t.start()
 
@@ -343,6 +357,7 @@ class Application:
     def capteur(self, d):
         """{"type": "flechette", "x": mm, "y": mm, "confiance": 0-1} ou {"type": "retrait"}"""
         with self.cond:
+            self.led_breve = None
             if d.get("type") == "flechette":
                 effets = self._flechette(d, "camera")
             elif d.get("type") == "retrait":

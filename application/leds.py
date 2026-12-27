@@ -6,7 +6,12 @@ Pour le vrai bandeau : écrire une classe avec une méthode `appliquer(etat)`
 et l'ajouter à SORTIES. Elle est appelée dans un fil séparé, elle peut donc
 prendre son temps ou échouer sans gêner la partie.
 
-etat = {"effet": "fixe" | "tourne" | "pulse", "couleur": "#rrggbb", "luminosite": 0-100}
+etat = {"effet": "fixe" | "tourne" | "pulse" | "eclairs" | "comete", "couleur": "#rrggbb", "luminosite": 0-100}
+
+"eclairs" (double) et "comete" (triple) sont brefs : ils se jouent une fois,
+puis l'état normal est renvoyé au bout de DUREES secondes. Leur numéro "n"
+change à chaque fois, pour relancer l'animation si deux se suivent.
+Rester sous trois éclairs par seconde (personnes photosensibles).
 """
 import queue
 import threading
@@ -14,9 +19,12 @@ import threading
 SITUATIONS = {
     "choix": ("Choix du jeu", "tourne", "#1f6bff"),
     "jeu": ("Partie en cours", "fixe", "#ffffff"),
+    "double": ("Double", "eclairs", "#a02bff"),
+    "triple": ("Triple", "comete", "#ffb000"),
     "depasse": ("Score dépassé", "fixe", "#ff1e1e"),
     "victoire": ("Victoire", "pulse", "#12d64a"),
 }
+DUREES = {"double": 1.0, "triple": 1.8}
 SORTIES = []
 
 

@@ -68,6 +68,40 @@ class Tableau(unittest.TestCase):
                     app.action({"action": "flechette", "n": n, "m": m})
 
 
+class LumieresBreves(unittest.TestCase):
+    def test_double_triple(self):
+        with tempfile.TemporaryDirectory() as t:
+            app = Application(t)
+            app.action({"action": "ajouter_joueur", "nom": "Zoé"})
+            app.action({"action": "option", "jeu": "x01", "cle": "depart", "valeur": 170})
+            app.action({"action": "demarrer"})
+            led = lambda: app.vue()["led"]
+            lance = lambda n, m: app.action({"action": "flechette", "n": n, "m": m})
+            lance(20, 1)
+            self.assertEqual(led()["situation"], "jeu")
+            lance(20, 2)
+            un = led()
+            self.assertEqual((un["situation"], un["effet"]), ("double", "eclairs"))
+            lance(25, 2)
+            self.assertEqual(led()["situation"], "double")
+            self.assertNotEqual(led()["n"], un["n"])
+            time.sleep(1.2)
+            self.assertEqual(led()["situation"], "jeu")
+            app.action({"action": "suivant"})
+            app.capteur({"type": "flechette", "x": 0, "y": 103})        # dépasse : 60 - 60 sans double
+            self.assertEqual(led()["situation"], "depasse")
+            app.action({"action": "annuler"})
+            lance(5, 3)
+            self.assertEqual(led()["effet"], "comete")
+            app.action({"action": "config", "cle": "volume", "valeur": 50})
+            self.assertEqual(led()["situation"], "triple")
+            app.action({"action": "annuler"})
+            self.assertEqual(led()["situation"], "jeu")
+            lance(20, 1)
+            lance(20, 2)
+            self.assertEqual(led()["situation"], "victoire")
+
+
 class NomLocal(unittest.TestCase):
     def test_question_et_reponse(self):
         q = struct.pack("!HHHHHH", 7, 0, 1, 0, 0, 0) + nom_local.coder_nom("Toms-Darts.local") + struct.pack("!HH", 1, 0x8001)

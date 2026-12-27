@@ -68,10 +68,13 @@ function creerCible(hote) {
       const cle = JSON.stringify([e, visible]);
       if (cle === cleHalo) return;
       cleHalo = cle;
-      halo.className = "halo " + e.effet;
-      halo.style.opacity = visible ? e.luminosite / 100 : 0;
-      halo.style.background = e.effet === "tourne"
-        ? `conic-gradient(${e.couleur}00, ${e.couleur} 35%, ${e.couleur}00 50%, ${e.couleur} 85%, ${e.couleur}00)` : e.couleur;
+      halo.className = "halo";
+      void halo.offsetWidth;                 // relance l'animation si deux doubles se suivent
+      halo.classList.add(e.effet);
+      halo.style.setProperty("--l", visible ? e.luminosite / 100 : 0);
+      const creux = e.couleur + (e.effet === "comete" ? "70" : "00");   // le triple reste lumineux partout
+      halo.style.background = e.effet === "tourne" || e.effet === "comete"
+        ? `conic-gradient(${creux}, ${e.couleur} 35%, ${creux} 50%, ${e.couleur} 85%, ${creux})` : e.couleur;
     },
   };
 }
