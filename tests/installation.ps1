@@ -24,6 +24,8 @@ Start-Process $Lien
 Verifier "l'application démarre par son icône" (Attendre { Repond })
 Verifier "joueurs repris" ((Get-Content "$Donnees\reglages.json" -Raw -Encoding UTF8) -match "Ancien")
 Action @{ action = "demarrer" }; Action @{ action = "flechette"; x = 0; y = 103 }
+$Prenoms = "$Donnees\voix\prenoms"
+Verifier "le commentateur connaît les prénoms" (& { foreach ($i in 1..240) { if ((Get-ChildItem "$Prenoms\*.wav" -ErrorAction SilentlyContinue).Count -ge 3) { return $true }; Start-Sleep -Seconds 1 }; Get-Content "$Donnees\journal.txt"; return $false })
 Verifier "lancer enregistré" ((Get-Content "$Donnees\partie.json" -Raw) -match "103")
 Verifier "Edge ouvert sur l'écran" (Attendre { Get-CimInstance Win32_Process -Filter "name='msedge.exe'" | Where-Object CommandLine -match "8180/ecran" })
 try { Write-Host "::notice::toms-darts.local =" (Resolve-DnsName toms-darts.local -Type A -ErrorAction Stop | Select-Object -First 1).IPAddress } catch { Write-Host "::notice::toms-darts.local non résolu ici ($_)" }

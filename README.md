@@ -21,6 +21,7 @@ python outils/construire.py            # fabrique l'installateur (il faut NSIS)
 | `application/moteur.py` | Règles des jeux. Une partie est un journal rejoué, d'où l'annulation et la correction. |
 | `application/serveur.py`, `application.py` | Serveur local et état partagé entre les écrans |
 | `application/web/` | Écran de partie (`ecran.*`) et télécommande (`mobile.*`) |
+| `application/commentateur.py` | Voix du commentateur : prénoms fabriqués sur l'ordinateur, nombres dans `web/voix/` (faits et relus par `outils/voix.py`) |
 | `application/leds.py` | Bandeau LED : ajouter une sortie à `SORTIES` |
 
 Les caméras enverront leurs fléchettes à `POST /api/capteur` : `{"type": "flechette", "x": 0, "y": 103, "confiance": 0.9}`, en millimètres depuis le centre, y vers le haut, puis `{"type": "retrait"}`.
@@ -30,3 +31,7 @@ Les caméras enverront leurs fléchettes à `POST /api/capteur` : `{"type": "fle
 Changer `NUMERO` dans `application/version.py`, décrire les nouveautés dans `Nouveautes.txt`, envoyer sur `main`. GitHub teste, fabrique l'installateur et publie. Les applications installées proposent alors la mise à jour.
 
 Bêta `0.x` à chaque ajout, `0.x.y` pour une correction. La `1.0` sortira quand Thomas la validera.
+
+## Voix du commentateur
+
+C'est une voix de synthèse : [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), de Supertone Inc., licence [OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE), qui interdit notamment de s'en servir pour tromper, harceler ou imiter quelqu'un. Le modèle n'est pas dans ce dépôt : l'application le télécharge depuis [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0) au premier lancement. L'intonation est retouchée avec [WORLD](https://github.com/mmorise/World) (BSD).

@@ -5,6 +5,14 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.13, 28 décembre 2026
+  - Un commentateur annonce les scores, avec de l'entrain, et appelle les
+    joueurs par leur prénom. C'est une voix de synthèse.
+  - Elle se télécharge une seule fois (130 Mo), au premier lancement. En
+    attendant, la voix de l'ordinateur prend le relais.
+  - Page Jouer : plus de petit défilement avec deux lignes de joueurs.
+  - Écran de l'ordinateur : les joueurs ne touchent plus le code à scanner.
+
 bêta 0.12.2, 28 décembre 2026
   - Page Jouer : tous les joueurs tiennent à l'écran avec leur ordre de
     passage, et les titres longs ne passent plus sous le bouton des règles.

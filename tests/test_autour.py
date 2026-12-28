@@ -1,6 +1,7 @@
 """Données, nom local, mise à jour et serveur."""
 import hashlib
 import json
+import random
 import socket
 import struct
 import subprocess
@@ -16,10 +17,13 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "application"))
+import commentateur  # noqa: E402
 import nom_local  # noqa: E402
 from application import Application, Erreur  # noqa: E402
+from cible import places  # noqa: E402
 from donnees import reprendre_anciennes  # noqa: E402
 from miseajour import MiseAJour, choisir  # noqa: E402
+from moteur import JEUX, Partie  # noqa: E402
 
 OUVRE = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -117,6 +121,48 @@ class OrdreDePassage(unittest.TestCase):
             premier = app.salon["presents"][0]
             app.action({"action": "demarrer"})
             self.assertEqual(app.partie.joueurs[0]["id"], premier)
+
+
+class VoixDuCommentateur(unittest.TestCase):
+    def test_extraits_presents(self):
+        """Tout ce que les huit jeux peuvent annoncer a son extrait, sauf les prénoms."""
+        extraits = Path(__file__).parent.parent / "application" / "web"
+        joueurs = [{"id": str(i), "nom": n, "couleur": "#fff"} for i, n in enumerate(("Léa", "Hugo", "Zoé"))]
+        hasard, vus = random.Random(4), set()
+        for jeu in JEUX:
+            for _ in range(12):
+                p = Partie(jeu, joueurs, {"depart": 301} if jeu == "x01" else {})
+                for _ in range(400):
+                    if p.moteur.statut == "fini":
+                        break
+                    if p.moteur.statut == "retrait":
+                        effets = p.suivant()
+                    else:
+                        n = hasard.choice([20, 19, 5, 1, 25, *range(1, 21)])
+                        x, y = places(n, hasard.randint(1, 2 if n == 25 else 3))[0]
+                        effets = p.flechette(x, y, "manuel")
+                    vus |= {v for e in effets for v in e["voix"]}
+        vus |= {f"v{n}" for n in range(181)} | {f"r{n}" for n in range(2, 171)}
+        self.assertTrue({"cbull", "cdouble", "ctriple", "divise", "depasse", "bravo"} <= vus)
+        for v in vus:
+            a = commentateur.adresse(v)
+            if a.startswith("/voix/"):
+                self.assertTrue((extraits / a[1:]).is_file(), a)
+            else:
+                self.assertRegex(a, r"^/prenom/(atoi|victoire|debut)-[0-9a-f]{12}\.wav$")
+        for genre, n in (("bravo", 4), ("depasse", 2)):
+            for i in range(1, n + 1):
+                self.assertTrue((extraits / "voix" / f"{genre}{i}.mp3").is_file())
+
+    def test_chemin(self):
+        with tempfile.TemporaryDirectory() as t:
+            c = commentateur.Commentateur(t)
+            c.prenoms.mkdir()
+            nom = commentateur.cle("atoi", "Léa") + ".wav"
+            self.assertIsNone(c.chemin(nom))
+            (c.prenoms / nom).write_bytes(b"x")
+            self.assertEqual(c.chemin(nom), c.prenoms / nom)
+            self.assertIsNone(c.chemin("../" + nom))
 
 
 class NomLocal(unittest.TestCase):

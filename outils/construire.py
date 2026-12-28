@@ -3,6 +3,7 @@
 Il faut makensis (NSIS 3). Fonctionne sous Linux comme sous Windows.
 """
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,13 @@ from version import NUMERO, VERSION  # noqa: E402
 
 PYTHON = "3.13.17"
 EMPREINTE = "dce409744b088f94c6e37ba41f8100c384c27e029e843237364c602d30d475e5"
+# Voix du commentateur : bibliothèques Windows, avec l'empreinte publiée sur pypi.org.
+ROUES = {
+    "numpy-2.6.0-cp313-cp313-win_amd64.whl": "7fb5108428ca11eee17d8323ffaa75a9e3b27dcf5a24d59195eaecbbc7a7a6a3",
+    "pyworld_prebuilt-0.3.6.post1-cp313-cp313-win_amd64.whl": "8548016371479597469bc932193d14ca02412f1d40dde2f64b8488a09717f265",
+    "sherpa_onnx-2.0.4-cp313-cp313-win_amd64.whl": "b2ebde323122c5fc999fc12c86c928366345821b919055b6b46e5d172fea17c8",
+    "sherpa_onnx_core-2.0.4-py3-none-win_amd64.whl": "c4ae7a06bedc35b52f1278c2dbddd5d33758ae0573a11357bcf87577c8502574",
+}
 SUPERFLU = ("Lib/test", "Lib/idlelib", "Lib/turtledemo", "Lib/tkinter", "Lib/site-packages", "Lib/ensurepip",
             "libs", "include", "tcl", "Tools")
 
@@ -37,6 +45,27 @@ def python_portable(dest, cache):
                 f.write_bytes(z.read(n))
 
 
+def bibliotheques(dest, cache):
+    """Déballe les bibliothèques à côté de l'application, sans leurs tests ni fichiers de développement."""
+    for nom, empreinte in ROUES.items():
+        roue = cache / nom
+        if not roue.exists():
+            paquet, version = nom.split("-")[:2]
+            with urllib.request.urlopen(f"https://pypi.org/pypi/{paquet.replace('_', '-')}/{version}/json") as r:
+                url = next(u["url"] for u in json.load(r)["urls"] if u["filename"] == nom)
+            urllib.request.urlretrieve(url, roue)
+        if hashlib.sha256(roue.read_bytes()).hexdigest() != empreinte:
+            roue.unlink()
+            sys.exit(f"{nom} n'est pas le fichier attendu.")
+        with zipfile.ZipFile(roue) as z:
+            for n in z.namelist():
+                if ".data/" in n or "/tests/" in n or "/include/" in n or n.endswith((".pyi", ".lib", ".a", ".h", "/")):
+                    continue
+                f = dest / n
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(z.read(n))
+
+
 def notes():
     """Le passage de Nouveautes.txt qui parle de cette version."""
     texte = (RACINE / "Nouveautes.txt").read_text("utf-8")
@@ -52,6 +81,7 @@ def main():
     etape.mkdir(parents=True)
     python_portable(etape / "python", sortie)
     shutil.copytree(RACINE / "application", etape / "application", ignore=shutil.ignore_patterns("__pycache__"))
+    bibliotheques(etape / "application" / "lib", sortie)
     # Accents et fins de ligne lisibles par le Bloc-notes.
     (etape / "Nouveautes.txt").write_bytes((RACINE / "Nouveautes.txt").read_text("utf-8").replace("\n", "\r\n").encode("utf-8-sig"))
     (sortie / "notes.txt").write_text(notes() + "\n", "utf-8")
