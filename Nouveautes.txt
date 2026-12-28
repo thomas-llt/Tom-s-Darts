@@ -5,6 +5,11 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.14, 28 décembre 2026
+  - Statistiques : chaque partie terminée est gardée. Page Joueurs, bouton
+    « Statistiques » : classement, moyenne avec sa courbe, records, grosses
+    volées, réussite sur les doubles, face-à-face et zones touchées.
+
 bêta 0.12.2, 28 décembre 2026
   - Page Jouer : tous les joueurs tiennent à l'écran avec leur ordre de
     passage, et les titres longs ne passent plus sous le bouton des règles.
