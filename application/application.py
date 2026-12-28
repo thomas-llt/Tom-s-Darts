@@ -12,6 +12,7 @@ from pathlib import Path
 import leds
 from cible import places
 from moteur import JEUX, Partie, catalogue, options_valides
+from statistiques import Historique
 from version import VERSION
 
 COULEURS = ["#ff8a3d", "#f2c63a", "#4aa3e0", "#c77dd6", "#5fc08a", "#f08ab0", "#9fb4c7", "#d9c7a0"]
@@ -56,6 +57,7 @@ class Application:
         self.salon = {"jeu": "x01", "options": {}, "presents": [], **r.get("salon", {})}
         if self.salon["jeu"] not in JEUX:
             self.salon["jeu"] = "x01"
+        self.historique = Historique(self.dossier)
         self.partie = None
         p = self._lire("partie.json")
         if p:
@@ -194,7 +196,8 @@ class Application:
         nom = self._nom(d["nom"])
         prises = [j["couleur"] for j in self.joueurs]
         couleur = min(COULEURS, key=lambda c: (prises.count(c), COULEURS.index(c)))
-        j = {"id": uuid.uuid4().hex[:8], "nom": nom, "couleur": couleur}
+        ident = self.historique.ancien_id(nom, [j["id"] for j in self.joueurs]) or uuid.uuid4().hex[:8]
+        j = {"id": ident, "nom": nom, "couleur": couleur}
         self.joueurs.append(j)
         if len(self.salon["presents"]) < MAX_JOUEURS:
             self.salon["presents"].append(j["id"])
@@ -250,9 +253,23 @@ class Application:
         p = self._en_partie()
         if p.moteur.statut != "fini":
             raise Erreur("La partie n'est pas terminée.")
+        self.historique.ajouter(p)
         return self._lancer_partie(p.jeu, p.joueurs[1:] + p.joueurs[:1], p.options)
 
+    def statistiques(self):
+        with self.cond:
+            return self.historique.calculer(self.partie)
+
+    def do_effacer_statistiques(self, d):
+        self._au_salon()
+        try:
+            self.historique.effacer()
+        except OSError:
+            raise Erreur("Impossible d'effacer les statistiques.")
+
     def do_quitter(self, d):
+        if self.partie:
+            self.historique.ajouter(self.partie)
         self.partie, self.regles = None, False
 
     def _depuis_case(self, d, sauf=None):

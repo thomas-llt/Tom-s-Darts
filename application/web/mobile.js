@@ -328,7 +328,7 @@ function dessinerFeuille() {
   if (!feuille) return;
   const f = $("#feuille");
   $("#voile").hidden = false;
-  if (feuille.nom === "menu") poser(f, titre("Menu") + `<div class="pile"><button data-a="regles">Règles du jeu</button><button data-a="reglages">Réglages</button><button class="danger" data-a="abandon">${confirmer ? "Oui, abandonner cette partie" : "Quitter la partie"}</button></div>`);
+  if (feuille.nom === "menu") poser(f, titre("Menu") + `<div class="pile"><button data-a="regles">Règles du jeu</button><button data-a="reglages">Réglages</button><button data-a="stats">Statistiques</button><button class="danger" data-a="abandon">${confirmer ? "Oui, abandonner cette partie" : "Quitter la partie"}</button></div>`);
   if (feuille.nom === "regles") poser(f, titre("Règles : " + jeuDe(feuille.x).nom) + `<ol class="regles">${jeuDe(feuille.x).regles.map(r => `<li><strong class="chiffres">${esc(r.titre)}</strong>${esc(r.texte)}</li>`).join("")}</ol>`);
   if (feuille.nom === "joueur") {
     f._quoi = null;
@@ -336,10 +336,11 @@ function dessinerFeuille() {
     if (!j) return fermer();
     if (f._html !== "joueur" + j.id + confirmer) {
       const la = !E.partie && E.salon.presents.includes(j.id);
-      f.innerHTML = titre(j.nom) + `<form class="pile" id="renommer">${la ? `${E.salon.presents[0] === j.id ? "" : `<button type="button" data-a="commence" data-id="${j.id}">Faire commencer</button>`}<button type="button" data-a="presence" data-id="${j.id}">Ne joue pas cette fois</button>` : ""}<label class="doux">Prénom</label><input name="nom" maxlength="14" aria-label="Prénom" value="${esc(j.nom)}"><button class="principal">Enregistrer</button><button type="button" class="danger" data-a="supprimer">${confirmer ? "Oui, supprimer ce joueur" : "Supprimer ce joueur"}</button></form>`;
+      f.innerHTML = titre(j.nom) + `<form class="pile" id="renommer"><button type="button" data-a="stats" data-id="${j.id}">Ses statistiques</button>${la ? `${E.salon.presents[0] === j.id ? "" : `<button type="button" data-a="commence" data-id="${j.id}">Faire commencer</button>`}<button type="button" data-a="presence" data-id="${j.id}">Ne joue pas cette fois</button>` : ""}<label class="doux">Prénom</label><input name="nom" maxlength="14" aria-label="Prénom" value="${esc(j.nom)}"><button class="principal">Enregistrer</button><button type="button" class="danger" data-a="supprimer">${confirmer ? "Oui, supprimer ce joueur" : "Supprimer ce joueur"}</button></form>`;
       f._html = "joueur" + j.id + confirmer;
     }
   }
+  if (feuille.nom === "stats") poser(f, feuilleStats(feuille.x));
   if (feuille.nom === "reglages") poser(f, titre("Réglages") + reglages());
   if (feuille.nom === "jeux") poser(f, titre("Tous les jeux") + `<div class="grille">${fixe.jeux.map(x => `<button data-a="jeu" data-id="${x.id}" class="${x.id === E.salon.jeu ? "choisi" : ""}"><span class="signe">${signe(x.id, E.salon.toutes[x.id])}</span><strong class="chiffres">${esc(x.nom)}</strong><small>${esc(x.resume)}</small></button>`).join("")}</div>`);
   if (feuille.nom === "inviter") {
@@ -386,6 +387,8 @@ const ACTIONS = {
   regles: b => { ouvrir("regles", b.dataset.id || jeuActuel().id); if (!E.partie && b.dataset.id !== E.salon.jeu && b.dataset.id) envoyer("jeu", { jeu: b.dataset.id }); envoyer("regles", { ouvert: true }); },
   reglages: () => ouvrir("reglages"),
   menu: () => ouvrir("menu"),
+  stats: b => { ouvrir("stats", b.dataset.id); $("#feuille").scrollTop = 0; chargerStats(); },
+  "effacer-stats": async () => { if (!confirmer) { confirmer = true; return dessinerFeuille(); } confirmer = false; if (await envoyer("effacer_statistiques")) chargerStats(); },
   fermer,
   abandon: () => { if (!confirmer) { confirmer = true; return dessinerFeuille(); } fermer(); envoyer("quitter"); },
   supprimer: () => { if (!confirmer) { confirmer = true; return dessinerFeuille(); } const id = feuille.x; fermer(); envoyer("supprimer_joueur", { id }); },
@@ -459,6 +462,7 @@ function recevoir(e) {
   e.partie ? partie() : salon();
   if (feuille && (feuille.nom === "menu") !== !!e.partie && ["menu", "jeux", "inviter"].includes(feuille.nom)) fermer();
   dessinerFeuille();
+  if (feuille?.nom === "stats") chargerStats();
 }
 (async () => {
   while (!fixe) try { fixe = await (await fetch("/api/fixe")).json(); } catch { $("#hors-ligne").hidden = false; await new Promise(r => setTimeout(r, 1500)); }

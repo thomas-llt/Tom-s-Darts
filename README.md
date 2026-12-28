@@ -20,6 +20,7 @@ python outils/construire.py            # fabrique l'installateur (il faut NSIS)
 | --- | --- |
 | `application/moteur.py` | Règles des jeux. Une partie est un journal rejoué, d'où l'annulation et la correction. |
 | `application/serveur.py`, `application.py` | Serveur local et état partagé entre les écrans |
+| `application/statistiques.py` | Parties terminées, gardées dans `parties.jsonl` avec toutes leurs fléchettes, et calcul des statistiques |
 | `application/web/` | Écran de partie (`ecran.*`) et télécommande (`mobile.*`) |
 | `application/leds.py` | Bandeau LED : ajouter une sortie à `SORTIES` |
 
