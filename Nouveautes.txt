@@ -5,6 +5,10 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.11, 28 décembre 2026
+  - Tableau des points : reste appuyé sur un numéro, puis glisse vers le haut
+    pour un double ou vers le bas pour un triple.
+
 bêta 0.10, 27 décembre 2026
   - Bandeau LED (simulé) : deux éclairs violets pour un double, une lumière
     dorée qui tourne vite pour un triple. Couleurs au choix dans les réglages.

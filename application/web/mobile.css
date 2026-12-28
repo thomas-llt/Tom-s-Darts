@@ -183,5 +183,11 @@ a.bouton{display:grid;place-items:center;min-height:52px;border-radius:16px;back
 .bulls{grid-template-columns:repeat(3,1fr)}
 .bulls [data-a$=rate]{font-size:24px}
 .bulls .m1{background:#1f6d47}.bulls .m2{background:var(--marque)}
+#glisse{position:fixed;z-index:30;display:grid;justify-items:center;transform:translate(-50%,calc(-1*var(--h)*1.5 - 10px));pointer-events:none}
+#glisse i{height:calc(var(--h) + 20px)}
+#glisse span{width:var(--w);height:var(--h);display:grid;place-content:center;text-align:center;border-radius:14px;font:900 30px/1 Chiffres;background:#4a1220;box-shadow:0 6px 24px #000c}
+#glisse small{display:block;font:700 14px/1.2 Texte}
+#glisse .m3{background:var(--marque)}
+#glisse .la{background:var(--craie);color:var(--fond);scale:1.12}
 .cases .visee,.multi .visee{box-shadow:inset 0 0 0 3px var(--or)}
 @media (min-width:760px) and (orientation:landscape){#tableau{grid-area:1/1/3/2;margin-top:16px;max-width:none}.cases button{min-height:clamp(56px,12dvh,110px);font-size:40px}}

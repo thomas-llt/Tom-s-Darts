@@ -136,7 +136,7 @@ function partie() {
   poser($("#info"), fini ? (p.avecMoyenne && p.gagnants.length === 1 ? `Moyenne ${String(p.joueurs[p.gagnants[0]].moyenne).replace(".", ",")} par volée, meilleure volée ${p.joueurs[p.gagnants[0]].meilleure}` : "") : p.depasse ? '<span class="rouge">Dépassé, la volée est annulée.</span>'
     : p.statut === "retrait" ? `Retire les fléchettes.${p.avecPoints ? ` Volée : ${p.total}` : ""}`
     : ch.length ? `<span class="doux">Pour finir</span>${ch.map(c => `<b>${c}</b>`).join("")}`
-    : p.consigne ? esc(p.consigne) : `<span class="doux">${auTableau ? "Touche la case marquée." : "Touche la cible là où la fléchette est plantée."}</span>`);
+    : p.consigne ? esc(p.consigne) : `<span class="doux">${auTableau ? "Appui long : glisse ↑ double, ↓ triple" : "Touche la cible là où la fléchette est plantée."}</span>`);
   const suivant = p.joueurs.length > 1 ? "Joueur suivant" : "Volée suivante";
   poser($("#actions"), fini ? `<button class="lancer" data-a="revanche"><span>${trait("jouer")}Revanche</span></button><button data-a="annuler">Annuler le dernier</button><button data-a="quitter">Changer de jeu</button>`
     : `${auTableau ? "" : `<button data-a="rate" ${p.statut !== "jeu" ? "disabled" : ""}>Raté</button>`}<button data-a="annuler" ${p.annulable ? "" : "disabled"}>Annuler</button><button class="lancer ${p.statut === "retrait" ? "" : "calme"}" data-a="suivant"><span>${suivant}</span></button>`);
@@ -157,6 +157,57 @@ function tableau(attr, rate, cibles, actif) {
     <div class="cases">${Array.from({ length: 20 }, (_, i) => coup(i + 1, multi, i + 1)).join("")}</div>
     <div class="cases bulls">${coup(25, 1, "25")}${coup(25, 2, "50")}<button data-a="${rate}" ${actif ? "" : "disabled"}>Raté</button></div>`;
 }
+
+// Rester appuyé sur un numéro, puis glisser : vers le haut un double, vers le bas un triple.
+// Un glissé rapide, lui, fait défiler la page.
+const APPUI = 160, CRAN = 20;
+document.addEventListener("touchstart", ev => {
+  const b = ev.target.closest(".cases [data-n]");
+  if (!b || b.disabled || ev.touches.length > 1) return;
+  const n = +b.dataset.n, depart = +b.dataset.m, action = b.dataset.a, r = b.getBoundingClientRect(), d = ev.touches[0];
+  const bulle = $("#glisse"), modes = [...b.closest("#tableau,.tableau").querySelectorAll(".multi button")];
+  let choix = 0, tenu = false;
+  const montrer = m => {
+    if (m === choix) return;
+    choix = m;
+    const c = (k, nom, code) => `<span class="m${k} ${m === k ? "la" : ""}"><small>${nom}</small>${code}</span>`;
+    bulle.innerHTML = n === 25 ? c(2, "Bulle", 50) + `<i></i>` : c(2, "Double", n) + `<i></i>` + c(3, "Triple", n);
+    if (n !== 25) modes.forEach(x => x.classList.toggle("choisi", +x.dataset.m === m));
+  };
+  const fin = () => {
+    clearTimeout(minuterie);
+    bulle.hidden = true;
+    modes.forEach(x => x.classList.toggle("choisi", +x.dataset.m === multi));
+    b.removeEventListener("touchmove", bouge); b.removeEventListener("touchend", leve); b.removeEventListener("touchcancel", fin);
+  };
+  const bouge = e => {
+    const t = e.touches[0], dx = t.clientX - d.clientX, dy = t.clientY - d.clientY;
+    if (e.touches.length > 1 || !tenu && Math.hypot(dx, dy) > 10) return fin();
+    if (!tenu) return;
+    e.preventDefault();                                   // la page ne défile plus
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy)) montrer(-1);      // parti sur le côté : on renonce
+    else montrer(dy < -CRAN ? 2 : dy > CRAN && n !== 25 ? 3 : depart);
+  };
+  const leve = e => {
+    const m = choix, oui = tenu;
+    fin();
+    if (!oui) return;                                     // appui court : le clic habituel suit
+    e.preventDefault();
+    if (m > 0) ACTIONS[action]({ dataset: { n, m } });
+  };
+  const minuterie = setTimeout(() => {
+    tenu = true;
+    bulle.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--h:${r.height}px;--w:${Math.max(r.width + 16, 84)}px`;
+    montrer(depart);
+    bulle.hidden = false;
+  }, APPUI);
+  // Sur le bouton lui-même : il reçoit la suite du geste même si le tableau est redessiné entre-temps.
+  b.addEventListener("touchmove", bouge, { passive: false });
+  b.addEventListener("touchend", leve, { passive: false });
+  b.addEventListener("touchcancel", fin);
+}, { passive: true });
+document.addEventListener("touchmove", () => {}, { passive: false });      // sans quoi iOS ne laisse pas retenir la page
+document.addEventListener("contextmenu", ev => { if (ev.target.closest(".cases")) ev.preventDefault(); });
 
 // ---------- Viser au doigt, avec une loupe
 function auDoigt(svg, actif, bouger, lacher) {
