@@ -149,6 +149,19 @@ function partie() {
   cible.placer(p.flechettes); cible.viser(p.cibles); cible.led(E.led, E.config.halo);
 }
 
+// ---------- Bas de l'écran
+// Ouvert depuis l'écran d'accueil, l'iPhone oublie parfois la hauteur de sa barre d'état :
+// ce qui est collé en bas s'arrête alors trop haut. On mesure ce qui manque pour le rattraper.
+function mesurerBas() {
+  const seul = navigator.standalone || matchMedia("(display-mode:standalone)").matches;
+  const h = (matchMedia("(orientation:portrait)").matches ? Math.max : Math.min)(screen.width, screen.height);
+  const manque = seul ? h - document.documentElement.clientHeight : 0;
+  document.documentElement.style.setProperty("--manque", (manque > 0 && manque <= 70 ? manque : 0) + "px");
+}
+mesurerBas();
+["resize", "pageshow", "orientationchange", "focusout"].forEach(t => addEventListener(t, () => { mesurerBas(); setTimeout(mesurerBas, 400); }));
+document.addEventListener("visibilitychange", () => setTimeout(mesurerBas, 100));
+
 // ---------- Tableau des points
 function tableau(attr, rate, cibles, actif) {
   const vise = (n, m) => cibles.some(c => c[0] === n && c[1] === m) ? "visee" : "";
