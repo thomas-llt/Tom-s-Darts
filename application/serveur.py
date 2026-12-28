@@ -76,6 +76,8 @@ class Requete(BaseHTTPRequestHandler):
             return self._flux()
         if chemin == "/api/fixe":
             return self._json(200, {**donnees_fixes(), "nomLocal": f"{NOM}:{self.port}"})
+        if chemin == "/api/statistiques":
+            return self._json(200, self.app.statistiques())
         if chemin == "/api/bonjour":
             # Lisible depuis l'adresse IP : la télécommande vérifie ainsi que le nom local répond.
             return self._repondre(200, json.dumps({"application": "flechettes", "nom": f"http://{NOM}:{self.port}"}).encode(),

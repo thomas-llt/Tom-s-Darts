@@ -5,6 +5,8 @@ changement (annulation, correction d'une pointe) le journal est rejoué depuis
 le début : les scores sont donc toujours cohérents.
 """
 import random
+import time
+import uuid
 from functools import lru_cache
 
 from cible import RATE, Touche, touche_depuis_position
@@ -38,6 +40,7 @@ class Jeu:
         self.courant = 0
         self.tour = 1
         self.volee = []          # touches de la volée en cours
+        self.passees = []        # volées terminées, pour les statistiques
         self.nb_volees = 0       # sert à ignorer les doubles appuis
         self.statut = "jeu"      # jeu | retrait | fini
         self.depasse = False
@@ -124,6 +127,7 @@ class Jeu:
             self.clore()                     # volée écourtée
             if self.statut == "fini":
                 return
+        self.passees.append((self.courant, self.volee, self.depasse))
         ancien = self.courant
         self.courant = self.prochain()
         if self.courant <= ancien:
@@ -135,6 +139,10 @@ class Jeu:
         nom = self.nom_de(self.courant)
         suite = self.annonce_tour()
         self.effet("suivant", f"{nom}, {suite}" if suite else f"{nom}, à toi", [f"atoi:{nom}", *self.voix_tour()])
+
+    def volees(self):
+        """Toutes les volées : (joueur, touches, dépassée)."""
+        return self.passees + [(self.courant, self.volee, self.depasse)]
 
     def prochain(self):
         return (self.courant + 1) % self.nb
@@ -722,7 +730,9 @@ def options_valides(jeu, options):
 class Partie:
     """Le journal d'une partie, rejouable à volonté."""
 
-    def __init__(self, jeu, joueurs, options, journal=None, numeros=None):
+    def __init__(self, jeu, joueurs, options, journal=None, numeros=None, id=None, date=None):
+        self.id = id or uuid.uuid4().hex
+        self.date = date or time.strftime("%Y-%m-%dT%H:%M:%S")
         self.jeu, self.joueurs = jeu, joueurs
         self.options = options_valides(jeu, options)
         self.numeros = numeros or random.sample(range(1, 21), len(joueurs))
@@ -792,4 +802,4 @@ class Partie:
 
     def sauver(self):
         return {"jeu": self.jeu, "joueurs": self.joueurs, "options": self.options,
-                "journal": self.journal, "numeros": self.numeros}
+                "journal": self.journal, "numeros": self.numeros, "id": self.id, "date": self.date}

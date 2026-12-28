@@ -207,3 +207,33 @@ a.bouton{display:grid;place-items:center;min-height:52px;border-radius:16px;back
 #glisse .la{background:var(--craie);color:var(--fond);scale:1.12}
 .cases .visee,.multi .visee{box-shadow:inset 0 0 0 3px var(--or)}
 @media (min-width:760px) and (orientation:landscape){#tableau{grid-area:1/1/3/2;margin-top:16px;max-width:none}.cases button{min-height:clamp(56px,12dvh,110px);font-size:40px}}
+
+/* Statistiques */
+.vers-stats{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:0 0 14px;padding:8px 16px;background:var(--feutre);border:1.5px solid #ffffff1a;border-radius:20px;text-align:left}
+.vers-stats .trait{color:#ff5a72}
+.vers-stats small,.cl small,.reglage small{display:block;font-weight:400;font-size:15px;color:var(--doux);line-height:1.25}
+.cl-tete{display:flex;justify-content:flex-end;gap:8px;font-size:13px;line-height:1.15;text-align:right}
+.cl-tete span{width:66px;align-self:end}
+.cl{display:flex;align-items:center;gap:8px;width:100%;min-height:68px;padding:0;background:none;border-radius:0;border-bottom:1px solid var(--feutre2);text-align:left}
+.cl .n{flex:1;min-width:0;padding-left:4px;font-size:18px;overflow-wrap:anywhere}
+.cl b{width:66px;text-align:right;font-size:28px;line-height:1}
+.note{font-size:15px;margin:14px 0 18px}
+.large{width:100%}
+.fiche-tete{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tuiles.quatre{grid-template-columns:repeat(4,1fr)}
+.tuiles div{background:var(--feutre2);border-radius:16px;padding:12px 6px;text-align:center}
+.tuiles b{display:block;font-size:32px;line-height:1.1}
+.tuiles span{display:block;font-size:14px;line-height:1.2;color:#cfcad0}
+#feuille .reglage b{font-size:23px;text-align:right;flex:none;max-width:55%}
+.duel>span{display:flex;align-items:center;gap:12px;min-width:0}
+.moyenne{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.moyenne b{font-size:54px;line-height:1}
+.courbe .lu{margin:8px 0 2px;font-size:15px}
+.courbe svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+.grille-c path{stroke:var(--feutre2);stroke-width:1}
+.grille-c text{fill:var(--doux);font-size:12px}
+.trace{fill:none;stroke:#ff5a72;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.courbe circle{fill:#ff5a72;stroke:#19191d;stroke-width:2;opacity:0}
+.courbe .fin,.courbe circle.lue{opacity:1}
+.fil{stroke:var(--doux);stroke-width:1;opacity:0}.fil.lue{opacity:.6}

@@ -5,6 +5,11 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.14, 28 décembre 2026
+  - Statistiques : chaque partie terminée est gardée. Page Joueurs, bouton
+    « Statistiques » : classement, moyenne avec sa courbe, records, grosses
+    volées, réussite sur les doubles, face-à-face et zones touchées.
+
 bêta 0.13, 28 décembre 2026
   - Un commentateur annonce les scores, avec de l'entrain, et appelle les
     joueurs par leur prénom. C'est une voix de synthèse.
