@@ -102,6 +102,23 @@ class LumieresBreves(unittest.TestCase):
             self.assertEqual(led()["situation"], "victoire")
 
 
+class OrdreDePassage(unittest.TestCase):
+    def test_ordre(self):
+        with tempfile.TemporaryDirectory() as t:
+            app = Application(t)
+            for n in "ABCD":
+                app.action({"action": "ajouter_joueur", "nom": n})
+            a, b, c, d = app.salon["presents"]
+            app.action({"action": "ordre", "ids": [c, a, "parti", b]})      # D est arrivé entre-temps
+            self.assertEqual(app.salon["presents"], [c, a, b, d])
+            app.action({"action": "melanger"})
+            self.assertNotEqual(app.salon["presents"], [c, a, b, d])
+            self.assertEqual(sorted(app.salon["presents"]), sorted([a, b, c, d]))
+            premier = app.salon["presents"][0]
+            app.action({"action": "demarrer"})
+            self.assertEqual(app.partie.joueurs[0]["id"], premier)
+
+
 class NomLocal(unittest.TestCase):
     def test_question_et_reponse(self):
         q = struct.pack("!HHHHHH", 7, 0, 1, 0, 0, 0) + nom_local.coder_nom("Toms-Darts.local") + struct.pack("!HH", 1, 0x8001)

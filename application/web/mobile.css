@@ -83,6 +83,12 @@ h2{font-size:17px;margin:26px 0 8px}
 .colonne{max-width:620px;margin:auto}
 .colonne h1{margin:6px 0 14px}
 .rangee{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--feutre2);min-height:68px}
+.titre-page{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#aide-ordre{margin:0 0 6px}
+.rangee .prise{flex:none;align-self:stretch;display:grid;place-items:center;width:44px;margin:0 -10px 0 -10px;color:var(--doux);touch-action:none;cursor:grab}
+.rangee sup{font-size:.7em;line-height:0}
+#liste.bouge .rangee{transition:transform .16s}
+#liste .prise-en-main{transition:none!important;position:relative;z-index:2;background:var(--feutre2);border-radius:16px;border-color:transparent;box-shadow:0 10px 30px #000a}
 .rangee .qui{flex:1;min-width:0;background:none;border-radius:0;padding:0;text-align:left;font-size:18px;min-height:60px}
 .rangee small{display:block;font-weight:400;font-size:15px;color:var(--doux)}
 .ajout{display:flex;gap:8px;margin-top:16px}

@@ -3,6 +3,7 @@ const $ = s => document.querySelector(s);
 let sonIci = localStorage.getItem("sonIci") === "1", dernierEffet = null;
 // Chacun choisit sur son appareil : toucher la cible, ou marquer avec le tableau.
 let auTableau = localStorage.getItem("saisie") === "tableau", multi = 1;
+let glisse = null;      // le joueur que l'on est en train de déplacer
 let E, fixe, feuille = null, correction = null, confirmer = false;
 const cible = creerCible($("#cible"));
 
@@ -24,6 +25,7 @@ function message(t) {
 const TRAITS = {
   jouer: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
   livre: '<path d="M12 6.5C10 5 7 4.6 3.5 5v13.5c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5zM12 6.5V20"/>',
+  prise: '<path d="M5 9h14M5 15h14"/>', hasard: '<path d="M3 7h3.5c5 0 5.5 10 10.5 10h4M3 17h3.5c1.7 0 2.9-1.2 3.8-2.7M13 9.7c.9-1.5 2.1-2.7 4-2.7h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', moins: '<path d="M5 12h14"/>',
   grille: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   cible: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
@@ -86,9 +88,11 @@ function salon() {
   const absents = E.joueurs.filter(p => !s.presents.includes(p.id));
   poser($("#equipe"), presents.map((p, i) => `<button class="tete-joueur" data-a="joueur" data-id="${p.id}">${rond(p)}<span class="n">${esc(p.nom)}</span>${i === 0 && presents.length > 1 ? '<small>Commence</small>' : ""}</button>`).join("")
     + (presents.length < 8 ? `<button class="tete-joueur ajouter" data-a="inviter"><span class="rond">${trait("plus")}</span><span class="n">Ajouter</span></button>` : ""));
-  poser($("#liste"), [...presents, ...absents].map((p, i) => {
+  poser($("#melanger"), trait("hasard") + "Au hasard");
+  $("#melanger").hidden = $("#aide-ordre").hidden = presents.length < 2;
+  if (!glisse) poser($("#liste"), [...presents, ...absents].map((p, i) => {
     const la = i < presents.length;
-    return `<div class="rangee">${rond(p)}<button class="qui" data-a="joueur" data-id="${p.id}">${esc(p.nom)}<small>${la ? "Joue la prochaine partie" : "Ne joue pas"}</small></button><button class="bascule" role="switch" aria-checked="${la}" aria-label="${esc(p.nom)} joue" data-a="presence" data-id="${p.id}"></button></div>`;
+    return `<div class="rangee ${la ? "la" : ""}" data-id="${p.id}">${la && presents.length > 1 ? `<span class="prise" aria-hidden="true">${trait("prise")}</span>` : ""}${rond(p)}<button class="qui" data-a="joueur" data-id="${p.id}">${esc(p.nom)}<small>${la ? presents.length < 2 ? "Joue la prochaine partie" : i ? `Joue en ${i + 1}<sup>e</sup>` : "Commence" : "Ne joue pas"}</small></button><button class="bascule" role="switch" aria-checked="${la}" aria-label="${esc(p.nom)} joue" data-a="presence" data-id="${p.id}"></button></div>`;
   }).join("") || '<p class="doux">Ajoute les prénoms de ceux qui jouent.</p>');
   const b = $("[data-a=demarrer]"), pret = presents.length >= j.min;
   b.disabled = !pret;
@@ -148,6 +152,50 @@ function partie() {
   $("#cible").classList.toggle("inactif", p.statut !== "jeu");
   cible.placer(p.flechettes); cible.viser(p.cibles); cible.led(E.led, E.config.halo);
 }
+
+// ---------- Ordre de passage : on tire la poignée, ou on reste appuyé sur le joueur
+$("#liste").addEventListener("pointerdown", ev => {
+  const r = ev.target.closest(".rangee.la"), rangees = [...document.querySelectorAll("#liste .la")];
+  if (glisse || !r || rangees.length < 2 || ev.button || ev.target.closest(".bascule")) return;
+  const poignee = ev.target.closest(".prise"), de = rangees.indexOf(r), pas = r.offsetHeight;
+  if (!poignee && ev.pointerType === "mouse") return;
+  let a = de, y0 = ev.clientY + scrollY, y = ev.clientY, pris = false, boucle;
+  const placer = () => {
+    const dy = Math.max(-de * pas, Math.min((rangees.length - 1 - de) * pas, y + scrollY - y0));
+    a = de + Math.round(dy / pas);
+    rangees.forEach((x, i) => x.style.transform = x === r ? `translateY(${dy}px)` : i > de && i <= a ? `translateY(${-pas}px)` : i < de && i >= a ? `translateY(${pas}px)` : "");
+  };
+  const defiler = () => {      // près d'un bord, la liste avance toute seule
+    const v = y < 90 ? -7 : y > innerHeight - 150 ? 7 : 0;
+    if (v) { scrollBy(0, v); placer(); }
+    boucle = requestAnimationFrame(defiler);
+  };
+  const prendre = () => { pris = true; glisse = r; r.classList.add("prise-en-main"); $("#liste").classList.add("bouge"); defiler(); };
+  const bouge = e => {
+    if (e.pointerId !== ev.pointerId) return;
+    if (!pris && Math.abs(e.clientY - ev.clientY) > 10) return fin();
+    y = e.clientY;
+    if (pris) placer();
+  };
+  const retenir = e => { if (pris && e.cancelable) e.preventDefault(); };
+  const fin = e => {
+    if (e && e.pointerId !== ev.pointerId) return;
+    clearTimeout(minuterie); cancelAnimationFrame(boucle);
+    removeEventListener("pointermove", bouge); removeEventListener("pointerup", fin); removeEventListener("pointercancel", fin);
+    document.removeEventListener("touchmove", retenir);
+    if (!pris) return;
+    const ids = rangees.map(x => x.dataset.id);
+    if (e?.type === "pointerup") ids.splice(a, 0, ...ids.splice(de, 1)); else a = de;
+    glisse = null;
+    $("#liste").classList.remove("bouge"); $("#liste")._html = null;
+    if (a !== de) { E.salon.presents = ids; envoyer("ordre", { ids }); }
+    addEventListener("click", x => { x.stopPropagation(); }, { capture: true, once: true, signal: AbortSignal.timeout(60) });
+    salon();
+  };
+  const minuterie = poignee ? prendre() : setTimeout(prendre, 260);
+  addEventListener("pointermove", bouge); addEventListener("pointerup", fin); addEventListener("pointercancel", fin);
+  document.addEventListener("touchmove", retenir, { passive: false });
+});
 
 // ---------- Bas de l'écran
 // Ouvert depuis l'écran d'accueil, l'iPhone oublie parfois la hauteur de sa barre d'état :
@@ -315,6 +363,7 @@ function dessinerFeuille() {
 const ACTIONS = {
   jeu: b => { fermer(); envoyer("jeu", { jeu: b.dataset.id }); },
   jeux: () => ouvrir("jeux"),
+  melanger: () => envoyer("melanger"),
   inviter: () => { ouvrir("inviter"); if (!E.joueurs.some(p => !E.salon.presents.includes(p.id))) $("#ajout-feuille input").focus(); },
   entrer: () => { accueilVu = true; sessionStorage.setItem("accueilVu", "1"); pages(); salon(); },
   onglet: b => { onglet = b.dataset.id; pages(); if (onglet === "jouer") salon(); scrollTo(0, 0); },

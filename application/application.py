@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import random
 import re
 import threading
 import time
@@ -219,6 +220,17 @@ class Application:
         """Ce joueur passe en premier, l'ordre des autres ne change pas."""
         p = self.salon["presents"]
         p.insert(0, p.pop(p.index(d["id"])))
+
+    def do_ordre(self, d):
+        """Ordre de passage. Un joueur arrivé ou parti entre-temps ne fait pas échouer la demande."""
+        p, voulu = self.salon["presents"], list(d["ids"])
+        self.salon["presents"] = sorted(p, key=lambda i: voulu.index(i) if i in voulu else len(voulu))
+
+    def do_melanger(self, d):
+        p = self.salon["presents"]
+        avant = list(p)
+        while len(p) > 1 and p == avant:      # le bouton change toujours quelque chose
+            random.shuffle(p)
 
     def do_demarrer(self, d):
         self._au_salon()
