@@ -51,8 +51,17 @@ def phrases():
     return p
 
 
-# La voix lit « dix-huit » comme « dik-suit ».
-PRONONCER = {"dix-huit": "dizuite", "Dix-huit": "Dizuite"}
+# La voix lit souvent le « x » de dix, six ou soixante comme dans « taxi » : on l'écrit comme il s'entend.
+PRONONCER = {"soixante": "soissante", "dix-huit": "dizuite", "dix-neuf": "dizneuf", "dix-sept": "disse-sette",
+             "dix": "disse", "six": "sisse", "deux": "deu"}
+
+
+def prononce(texte):
+    for ecrit, dit in PRONONCER.items():
+        texte = texte.replace(ecrit, dit).replace(ecrit.capitalize(), dit.capitalize())
+    return texte
+
+
 # Autre tournure pour les nombres que la voix dit mal avec la première.
 SECOURS = {"v": ("Ça fait {} !", "Ça fait {} points !", "Total : {} points !", "Ça nous fait {} points !"), "r": ("Il reste {} !", "Encore {} points !", "Plus que {} !"),
            "c": ("Allez, vise le numéro {} !", "Maintenant, le numéro {} !")}
@@ -77,6 +86,13 @@ def reconnu(lu, modele, n):
     return notes[0][1] == n and notes[0][0] >= .86 and notes[0][0] > notes[1][0]
 
 
+def exact(lu, n):
+    """Second avis, sans tolérance : « 100x60 » ou « 160 Dix » ne passent pas pour 170."""
+    if not re.search(r"\d", lu) and lettres(mots(n) if n is not None else lu) in lettres(lu):
+        return True
+    return re.findall(r"\d+", lu) == [str(n)] and not re.search(r"\d[a-zA-Z]", lu)
+
+
 def main():
     import numpy as np
     import sherpa_onnx as s
@@ -96,7 +112,7 @@ def main():
         r.decode_stream(f)
         return f.result.text.strip()
 
-    SORTIE.mkdir(exist_ok=True)
+    SORTIE.mkdir(parents=True, exist_ok=True)
     tout = phrases()
     a_faire = [(k, None) for k in (sys.argv[3:] or [k for k in list(tout)[i::total] if not (SORTIE / f"{k}.mp3").exists()])]
     for nom, modele in a_faire:
@@ -104,8 +120,7 @@ def main():
         modele = modele or tout[nom][0]
         texte = modele if n is None else modele.format(mots(n))
         texte = texte[0].upper() + texte[1:]
-        for ecrit, dit in PRONONCER.items():
-            texte = texte.replace(ecrit, dit)
+        texte = prononce(texte)
         bonnes, lus = [], []
         for _ in range(ESSAIS):
             brut, sr = voix.brute(texte)
@@ -113,7 +128,7 @@ def main():
             a = lire(relecteurs[0], x, sr)
             b = lire(relecteurs[1], x, sr) if reconnu(a, modele, n) else "?"
             lus.append(f"{a} / {b}")
-            if b != "?" and reconnu(b, modele, n):
+            if b != "?" and reconnu(b, modele, n) and exact(b, n):
                 bonnes.append(x)
             if len(bonnes) == 3:
                 break

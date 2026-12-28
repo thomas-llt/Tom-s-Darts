@@ -19,7 +19,7 @@ sys.path.insert(0, str(ICI / "lib"))
 
 import segno  # noqa: E402
 from application import Application, Erreur, donnees_fixes  # noqa: E402
-from commentateur import Commentateur  # noqa: E402
+from commentateur import Commentateur, prononciation  # noqa: E402
 from donnees import dossier_par_defaut, reprendre_anciennes  # noqa: E402
 from miseajour import MiseAJour  # noqa: E402
 from nom_local import NOM, NomLocal  # noqa: E402
@@ -256,11 +256,8 @@ def main():
     maj = MiseAJour(app, a.donnees)
     app.installer_maj = maj.installer
 
-    def publier():
-        with app.cond:
-            app._publier()
-    app.commentateur = Commentateur(a.donnees / "voix", changement=publier)
-    app.commentateur.preparer(j["nom"] for j in app.joueurs)
+    app.commentateur = Commentateur(a.donnees / "voix", changement=app.voix_change)
+    app.commentateur.preparer(prononciation(j) for j in app.joueurs)
     app.commentateur.demarrer()
 
     def suivre_reseau():

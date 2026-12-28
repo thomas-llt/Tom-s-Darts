@@ -24,6 +24,8 @@ EMPREINTE = "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"
 LOCUTEUR = 5
 FICHIERS = ("duration_predictor.int8.onnx", "text_encoder.int8.onnx", "vector_estimator.int8.onnx",
             "vocoder.int8.onnx", "tts.json", "unicode_indexer.bin", "voice.bin")
+# Prénoms dont la voix prononce à tort la dernière lettre. Le reste se corrige dans la fiche du joueur.
+PRENOMS = {"thomas": "Toma", "denis": "Deni", "alexis": "Alexi"}
 PHRASES = {"atoi": "À toi de jouer, {} !", "victoire": "Victoire pour {} !", "debut": "C'est {} qui commence !"}
 
 
@@ -80,6 +82,11 @@ def ecrire(chemin, x, sr):
     os.replace(tmp, chemin)
 
 
+def prononciation(joueur):
+    """Ce que dit la voix : la correction saisie, sinon celle connue, sinon le prénom."""
+    return joueur.get("dit") or PRENOMS.get(joueur["nom"].lower(), joueur["nom"])
+
+
 def cle(genre, nom):
     return f"{genre}-{hashlib.sha256(nom.encode()).hexdigest()[:12]}"
 
@@ -117,13 +124,16 @@ class Commentateur:
         c = self.prenoms / fichier
         return c if c.is_file() else None
 
+    def pret(self, genre, nom):
+        return (self.prenoms / f"{cle(genre, nom)}.wav").is_file()
+
     def _dire(self, etat):
         if etat != self.etat:
             self.etat = etat
             self.changement()
 
     def _manquants(self):
-        return [(g, n) for n in self.noms for g in PHRASES if not (self.prenoms / f"{cle(g, n)}.wav").is_file()]
+        return [(g, n) for n in self.noms for g in PHRASES if not self.pret(g, n)]
 
     def _boucle(self):
         while True:

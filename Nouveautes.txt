@@ -5,6 +5,12 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.14.1, 28 décembre 2026
+  - Commentateur : tous les nombres avec « dix », « six » ou « soixante » ont
+    été refaits (19, 70, 170...).
+  - Le S de Thomas ne s'entend plus. Si un autre prénom est mal dit, sa fiche
+    permet de l'écrire comme il s'entend, puis de l'écouter.
+
 bêta 0.14, 28 décembre 2026
   - Statistiques : chaque partie terminée est gardée. Page Joueurs, bouton
     « Statistiques » : classement, moyenne avec sa courbe, records, grosses

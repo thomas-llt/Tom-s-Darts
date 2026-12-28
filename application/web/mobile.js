@@ -337,9 +337,10 @@ function dessinerFeuille() {
     if (!j) return fermer();
     if (f._html !== "joueur" + j.id + confirmer) {
       const la = !E.partie && E.salon.presents.includes(j.id);
-      f.innerHTML = titre(j.nom) + `<form class="pile" id="renommer"><button type="button" data-a="stats" data-id="${j.id}">Ses statistiques</button>${la ? `${E.salon.presents[0] === j.id ? "" : `<button type="button" data-a="commence" data-id="${j.id}">Faire commencer</button>`}<button type="button" data-a="presence" data-id="${j.id}">Ne joue pas cette fois</button>` : ""}<label class="doux">Prénom</label><input name="nom" maxlength="14" aria-label="Prénom" value="${esc(j.nom)}"><button class="principal">Enregistrer</button><button type="button" class="danger" data-a="supprimer">${confirmer ? "Oui, supprimer ce joueur" : "Supprimer ce joueur"}</button></form>`;
+      f.innerHTML = titre(j.nom) + `<form class="pile" id="renommer"><button type="button" data-a="stats" data-id="${j.id}">Ses statistiques</button>${la ? `${E.salon.presents[0] === j.id ? "" : `<button type="button" data-a="commence" data-id="${j.id}">Faire commencer</button>`}<button type="button" data-a="presence" data-id="${j.id}">Ne joue pas cette fois</button>` : ""}<label class="doux">Prénom</label><input name="nom" maxlength="14" aria-label="Prénom" value="${esc(j.nom)}"><label class="doux">Si le commentateur le dit mal, écris-le comme il s’entend</label><input name="dit" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Exemple : Toma pour Thomas" aria-label="Prononciation" value="${esc(j.dit || "")}"><button type="button" data-a="ecouter">Écouter le prénom</button><p class="doux" id="etat-voix" hidden></p><button class="principal">Enregistrer</button><button type="button" class="danger" data-a="supprimer">${confirmer ? "Oui, supprimer ce joueur" : "Supprimer ce joueur"}</button></form>`;
       f._html = "joueur" + j.id + confirmer;
     }
+    $("#etat-voix").textContent = E.voix || ""; $("#etat-voix").hidden = !E.voix;
   }
   if (feuille.nom === "stats") poser(f, feuilleStats(feuille.x));
   if (feuille.nom === "reglages") poser(f, titre("Réglages") + reglages());
@@ -383,6 +384,10 @@ const ACTIONS = {
   option: b => envoyer("option", { jeu: b.dataset.jeu, cle: b.dataset.cle, valeur: JSON.parse(b.dataset.v) }),
   presence: b => { if (feuille) fermer(); envoyer("presence", { id: b.dataset.id }); },
   commence: b => { fermer(); envoyer("commence", { id: b.dataset.id }); },
+  ecouter: async () => {       // enregistre d’abord, pour entendre ce qui est écrit
+    const c = $("#renommer").elements, id = feuille.x;
+    if (await envoyer("renommer_joueur", { id, nom: c.nom.value, dit: c.dit.value })) envoyer("ecouter_prenom", { id });
+  },
   joueur: b => ouvrir("joueur", b.dataset.id),
   demarrer: () => envoyer("demarrer").then(() => $("#partie").scrollTop = 0),
   regles: b => { ouvrir("regles", b.dataset.id || jeuActuel().id); if (!E.partie && b.dataset.id !== E.salon.jeu && b.dataset.id) envoyer("jeu", { jeu: b.dataset.id }); envoyer("regles", { ouvert: true }); },
@@ -430,7 +435,7 @@ document.addEventListener("submit", async ev => {
   if (ev.target.classList.contains("ajout")) {
     if (await envoyer("ajouter_joueur", { nom: champ.value })) { champ.value = ""; if (feuille) fermer(); }
   }
-  else if (await envoyer("renommer_joueur", { id: feuille.x, nom: champ.value })) fermer();
+  else if (await envoyer("renommer_joueur", { id: feuille.x, nom: champ.value, dit: ev.target.elements.dit.value })) fermer();
 });
 
 // L’adresse IP peut changer : si le nom fixe répond, on y passe avant que l’icône soit ajoutée.

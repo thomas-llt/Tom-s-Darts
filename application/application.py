@@ -46,6 +46,7 @@ class Application:
         self.maj = None            # nouvelle version trouvée
         self.installer_maj = None
         self.commentateur = None
+        self.a_ecouter = None          # joueur dont on attend d'entendre le prénom
         self.led_breve = None      # essai depuis les réglages, double ou triple
         self.num_led = 0
         self.minuteur = None
@@ -107,13 +108,32 @@ class Application:
     def _publier(self, effets=()):
         for e in effets or ():
             self.num_effet += 1
-            extraits = [commentateur.adresse(v) for v in e.get("voix", ())]
+            extraits = [commentateur.adresse(self._prononcer(v)) for v in e.get("voix", ())]
             self.effets = (self.effets + [{**e, "voix": extraits, "n": self.num_effet}])[-12:]
         if self.commentateur:
-            self.commentateur.preparer(j["nom"] for j in self.joueurs)
+            self.commentateur.preparer(commentateur.prononciation(j) for j in self.joueurs)
         self.version += 1
         self._programmer_passage()
         self.cond.notify_all()
+
+    def _prononcer(self, extrait):
+        genre, _, nom = extrait.partition(":")
+        if not nom:
+            return extrait
+        return f"{genre}:{commentateur.prononciation(next((j for j in self.joueurs if j['nom'] == nom), {'nom': nom}))}"
+
+    def voix_change(self):
+        """Le commentateur a avancé : on met l'affichage à jour, et on fait entendre le prénom attendu."""
+        with self.cond:
+            effets = self._ecoute()
+            self._publier(effets)
+
+    def _ecoute(self):
+        j = next((j for j in self.joueurs if j["id"] == self.a_ecouter), None)
+        if not j or not self.commentateur or not self.commentateur.pret("atoi", commentateur.prononciation(j)):
+            return []
+        self.a_ecouter = None
+        return [{"dire": f"À toi, {j['nom']}", "voix": [f"atoi:{j['nom']}"]}]
 
     def attendre(self, vue, delai):
         with self.cond:
@@ -208,7 +228,18 @@ class Application:
             self.salon["presents"].append(j["id"])
 
     def do_renommer_joueur(self, d):
-        self._joueur(d["id"])["nom"] = self._nom(d["nom"], d["id"])
+        j, nom = self._joueur(d["id"]), self._nom(d["nom"], d["id"])
+        dit = re.sub(r"\s+", " ", str(d.get("dit", j.get("dit", "")))).strip()[:24]
+        if nom != j["nom"] and dit == j.get("dit"):
+            dit = ""                      # l'ancienne correction ne vaut plus pour un autre prénom
+        j["nom"] = nom
+        j.pop("dit", None)
+        if dit and dit != nom:
+            j["dit"] = dit
+
+    def do_ecouter_prenom(self, d):
+        self.a_ecouter = self._joueur(d["id"])["id"]
+        return self._ecoute()
 
     def do_supprimer_joueur(self, d):
         self.joueurs.remove(self._joueur(d["id"]))

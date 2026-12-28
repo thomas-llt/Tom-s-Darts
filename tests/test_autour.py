@@ -165,6 +165,28 @@ class VoixDuCommentateur(unittest.TestCase):
             self.assertIsNone(c.chemin("../" + nom))
 
 
+class Prononciation(unittest.TestCase):
+    def test_prenom(self):
+        with tempfile.TemporaryDirectory() as t:
+            app = Application(Path(t))
+            for n in ("Thomas", "Léa"):
+                app.do_ajouter_joueur({"nom": n})
+            j = app.joueurs[1]
+            app.commentateur = commentateur.Commentateur(Path(t) / "voix")
+            app.commentateur.prenoms.mkdir(parents=True)
+            self.assertEqual(app._prononcer("atoi:Thomas"), "atoi:Toma")     # S muet connu
+            self.assertEqual(app._prononcer("atoi:Léa"), "atoi:Léa")
+            self.assertEqual(app._prononcer("v60"), "v60")
+            app.do_renommer_joueur({"id": j["id"], "nom": "Léa", "dit": " Léya "})
+            self.assertEqual(app._prononcer("atoi:Léa"), "atoi:Léya")
+            self.assertEqual(app.do_ecouter_prenom({"id": j["id"]}), [])      # pas encore fabriqué
+            (app.commentateur.prenoms / (commentateur.cle("atoi", "Léya") + ".wav")).write_bytes(b"x")
+            app.voix_change()
+            self.assertEqual(app.effets[-1]["voix"], [commentateur.adresse("atoi:Léya")])
+            app.do_renommer_joueur({"id": j["id"], "nom": "Zoé", "dit": "Léya"})
+            self.assertNotIn("dit", j)                                          # autre prénom : correction oubliée
+
+
 class NomLocal(unittest.TestCase):
     def test_question_et_reponse(self):
         q = struct.pack("!HHHHHH", 7, 0, 1, 0, 0, 0) + nom_local.coder_nom("Toms-Darts.local") + struct.pack("!HH", 1, 0x8001)
