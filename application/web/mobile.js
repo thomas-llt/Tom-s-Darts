@@ -159,15 +159,16 @@ $("#liste").addEventListener("pointerdown", ev => {
   if (glisse || !r || rangees.length < 2 || ev.button || ev.target.closest(".bascule")) return;
   const poignee = ev.target.closest(".prise"), de = rangees.indexOf(r), pas = r.offsetHeight;
   if (!poignee && ev.pointerType === "mouse") return;
-  let a = de, y0 = ev.clientY + scrollY, y = ev.clientY, pris = false, boucle;
+  const boite = $(".defile");
+  let a = de, y0 = ev.clientY + boite.scrollTop, y = ev.clientY, pris = false, boucle;
   const placer = () => {
-    const dy = Math.max(-de * pas, Math.min((rangees.length - 1 - de) * pas, y + scrollY - y0));
+    const dy = Math.max(-de * pas, Math.min((rangees.length - 1 - de) * pas, y + boite.scrollTop - y0));
     a = de + Math.round(dy / pas);
     rangees.forEach((x, i) => x.style.transform = x === r ? `translateY(${dy}px)` : i > de && i <= a ? `translateY(${-pas}px)` : i < de && i >= a ? `translateY(${pas}px)` : "");
   };
   const defiler = () => {      // près d'un bord, la liste avance toute seule
     const v = y < 90 ? -7 : y > innerHeight - 150 ? 7 : 0;
-    if (v) { scrollBy(0, v); placer(); }
+    if (v) { boite.scrollTop += v; placer(); }
     boucle = requestAnimationFrame(defiler);
   };
   const prendre = () => { pris = true; glisse = r; r.classList.add("prise-en-main"); $("#liste").classList.add("bouge"); defiler(); };
@@ -197,18 +198,28 @@ $("#liste").addEventListener("pointerdown", ev => {
   document.addEventListener("touchmove", retenir, { passive: false });
 });
 
-// ---------- Bas de l'écran
-// Ouvert depuis l'écran d'accueil, l'iPhone oublie parfois la hauteur de sa barre d'état :
-// ce qui est collé en bas s'arrête alors trop haut. On mesure ce qui manque pour le rattraper.
-function mesurerBas() {
+// ---------- Hauteur de l'application
+// Ouvert depuis l'écran d'accueil, l'iPhone annonce une fenêtre trop courte de la hauteur de sa
+// barre d'état. Et quand le clavier sort, il recouvre la page : on se limite à la partie visible.
+let clavier = false;
+function mesurer() {
+  const racine = document.documentElement, vue = window.visualViewport;
   const seul = navigator.standalone || matchMedia("(display-mode:standalone)").matches;
-  const h = (matchMedia("(orientation:portrait)").matches ? Math.max : Math.min)(screen.width, screen.height);
-  const manque = seul ? h - document.documentElement.clientHeight : 0;
-  document.documentElement.style.setProperty("--manque", (manque > 0 && manque <= 70 ? manque : 0) + "px");
+  const ecran = (matchMedia("(orientation:portrait)").matches ? Math.max : Math.min)(screen.width, screen.height);
+  const manque = ecran - racine.clientHeight, haut = racine.clientHeight + (seul && manque > 0 && manque <= 70 ? manque : 0);
+  const champ = document.activeElement?.matches("input:not([type=range],[type=color])");
+  const avant = clavier;
+  clavier = !!(champ && vue && haut - vue.height > 130);
+  racine.classList.toggle("clavier", clavier);
+  racine.style.setProperty("--haut", (clavier ? vue.height : haut) + "px");
+  racine.style.setProperty("--decale", (clavier ? Math.max(0, vue.offsetTop) : 0) + "px");
+  if (clavier && !avant) document.activeElement.scrollIntoView({ block: "center" });
+  if (!clavier && (scrollX || scrollY)) scrollTo(0, 0);      // la page reste calée en haut
 }
-mesurerBas();
-["resize", "pageshow", "orientationchange", "focusout"].forEach(t => addEventListener(t, () => { mesurerBas(); setTimeout(mesurerBas, 400); }));
-document.addEventListener("visibilitychange", () => setTimeout(mesurerBas, 100));
+mesurer();
+["resize", "pageshow", "orientationchange", "focusin", "focusout", "scroll"].forEach(t => addEventListener(t, () => { mesurer(); setTimeout(mesurer, 400); }));
+["resize", "scroll"].forEach(t => window.visualViewport?.addEventListener(t, mesurer));
+document.addEventListener("visibilitychange", () => setTimeout(mesurer, 100));
 
 // ---------- Tableau des points
 function tableau(attr, rate, cibles, actif) {
@@ -366,12 +377,12 @@ const ACTIONS = {
   melanger: () => envoyer("melanger"),
   inviter: () => { ouvrir("inviter"); if (!E.joueurs.some(p => !E.salon.presents.includes(p.id))) $("#ajout-feuille input").focus(); },
   entrer: () => { accueilVu = true; sessionStorage.setItem("accueilVu", "1"); pages(); salon(); },
-  onglet: b => { onglet = b.dataset.id; pages(); if (onglet === "jouer") salon(); scrollTo(0, 0); },
+  onglet: b => { onglet = b.dataset.id; pages(); if (onglet === "jouer") salon(); $(".defile").scrollTop = 0; },
   option: b => envoyer("option", { jeu: b.dataset.jeu, cle: b.dataset.cle, valeur: JSON.parse(b.dataset.v) }),
   presence: b => { if (feuille) fermer(); envoyer("presence", { id: b.dataset.id }); },
   commence: b => { fermer(); envoyer("commence", { id: b.dataset.id }); },
   joueur: b => ouvrir("joueur", b.dataset.id),
-  demarrer: () => envoyer("demarrer").then(() => scrollTo(0, 0)),
+  demarrer: () => envoyer("demarrer").then(() => $("#partie").scrollTop = 0),
   regles: b => { ouvrir("regles", b.dataset.id || jeuActuel().id); if (!E.partie && b.dataset.id !== E.salon.jeu && b.dataset.id) envoyer("jeu", { jeu: b.dataset.id }); envoyer("regles", { ouvert: true }); },
   reglages: () => ouvrir("reglages"),
   menu: () => ouvrir("menu"),

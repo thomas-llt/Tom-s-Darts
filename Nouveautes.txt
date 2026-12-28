@@ -5,6 +5,10 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.12.1, 28 décembre 2026
+  - iPhone : la barre du bas ne bouge plus, la page ne passe plus sous l'heure
+    et le clavier ne cache plus les fenêtres.
+
 bêta 0.12, 28 décembre 2026
   - Page Joueurs : on fait glisser un joueur pour choisir l'ordre de passage.
   - Un bouton « Au hasard » mélange l'ordre.
