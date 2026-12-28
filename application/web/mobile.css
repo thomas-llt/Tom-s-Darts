@@ -23,7 +23,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;mi
 h1{font-size:38px;line-height:1.1;text-transform:uppercase}
 h2{font-size:17px;margin:26px 0 8px}
 #hors-ligne{flex:none;background:var(--or);color:#121215;padding:10px 16px;font-weight:700}
-.marque{display:flex;align-items:center;gap:10px;font-size:26px;line-height:1;text-transform:uppercase}
+.marque{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:min(26px,6.2vw);line-height:1;text-transform:uppercase}
 .marque img{width:48px;height:48px}
 
 /* Le grand bouton penché : seul le fond est incliné, le texte reste droit. */
@@ -45,14 +45,15 @@ h2{font-size:17px;margin:26px 0 8px}
 
 /* Choix du jeu */
 #salon{display:flex;flex-direction:column}
-.defile{flex:1;min-height:0;margin:0 -16px;padding:0 16px 20px}
+.defile{flex:1;min-height:0;margin:0 -16px;padding:0 16px 8px}
 #manege{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px calc(50% - min(39vw,170px)) 4px;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
 #manege::-webkit-scrollbar{display:none}
 .carte{flex:none;width:min(78vw,340px);scroll-snap-align:center;scroll-snap-stop:always;border-radius:28px;padding:16px;border:1.5px solid #ffffff1a;background:var(--feutre);display:flex;flex-direction:column;gap:12px;transition:background-color .2s,border-color .2s}
 .carte.choisi{background:linear-gradient(170deg,#5a1220,#2c0d14);border-color:#c4122f}
 .haut{display:flex;align-items:center;gap:12px}
 .haut div{flex:1;min-width:0}
-.haut h2{font-size:32px;line-height:1;margin:0;text-transform:uppercase}
+.haut h2{font-size:min(32px,7vw);line-height:1;margin:0;text-transform:uppercase}
+.haut .long{font-size:min(27px,5.9vw)}
 .haut p{font-size:15px;line-height:1.25;color:#e2c9cd;margin-top:4px}
 .signe{flex:none;width:62px;height:62px;border-radius:18px;background:var(--marque);color:#fff;display:grid;place-items:center;font-size:29px;line-height:1}
 .signe .trait{width:36px;height:36px}
@@ -61,25 +62,26 @@ h2{font-size:17px;margin:26px 0 8px}
 .segments button{flex:1;background:none;min-height:46px;padding:0 4px;border-radius:12px;color:#d8d2d6;font:900 21px/1.05 Chiffres}
 .segments .choisi{background:var(--craie);color:var(--fond)}
 .lignes{background:#0000004d;border-radius:16px;padding:0 12px}
-.ligne{display:flex;align-items:center;gap:8px;min-height:54px}
+.ligne{display:flex;align-items:center;gap:8px;min-height:50px}
 .ligne+.ligne{border-top:1px solid #ffffff1a}
 .ligne>span{flex:1;line-height:1.2;font-size:16px}
 .ligne>.trait{color:#ff8296}
 .ligne b{min-width:28px;text-align:center;font-size:24px;line-height:1}
 .pas{width:40px;min-height:44px;padding:0;background:none;display:grid;place-items:center}
 .libre{background:#0000004d;border-radius:16px;padding:16px;font-size:16px}
-.sous-manege{display:flex;align-items:center;justify-content:space-between;margin:10px 0 14px}
-#points{display:flex;gap:6px;padding-left:6px}
+.sous-manege{display:flex;justify-content:center;margin:10px 0}
+.defile header{min-height:60px}
+#points{display:flex;gap:6px}
 #points i{width:8px;height:8px;border-radius:4px;background:var(--feutre2);transition:width .2s}
 #points .ici{width:24px;background:#e8213f}
-.pilule{display:flex;align-items:center;gap:8px;border-radius:24px;font-size:16px;min-height:44px}
+.pilule{display:flex;align-items:center;gap:8px;border-radius:24px;font-size:16px;min-height:44px;white-space:nowrap}
 .pilule .trait{width:20px;height:20px}
-.panneau{background:var(--feutre);border-radius:28px;padding:16px 8px}
-.equipe{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 4px}
-.tete-joueur{background:none;padding:0;width:78px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:92px;font-size:16px;line-height:1.15}
-.tete-joueur .rond{width:58px;height:58px;font-size:33px}
+.panneau{background:var(--feutre);border-radius:28px;padding:14px 6px}
+.equipe{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 2px}
+.tete-joueur{background:none;padding:0;position:relative;width:min(66px,18.5%);display:flex;flex-direction:column;align-items:center;gap:5px;min-height:72px;font-size:15px;line-height:1.15}
+.tete-joueur .rond{width:50px;height:50px;font-size:29px}
 .tete-joueur .n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tete-joueur small{font-size:13px;font-weight:400;color:var(--or)}
+.tete-joueur i{position:absolute;top:-3px;left:calc(50% + 11px);min-width:21px;height:21px;border-radius:11px;background:var(--craie);color:var(--fond);font:700 13px/21px Texte;box-shadow:0 0 0 3px var(--feutre)}
 .ajouter .rond{background:none;border:2.5px dashed #6d6b75;color:var(--craie)}
 .ajouter .n{color:var(--doux)}
 #salon footer{flex:none;padding:12px 0 env(safe-area-inset-bottom)}
@@ -172,7 +174,7 @@ a.bouton{display:grid;place-items:center;min-height:52px;border-radius:16px;back
 #message{position:absolute;z-index:40;left:16px;right:16px;bottom:calc(160px + env(safe-area-inset-bottom));margin:auto;max-width:420px;background:var(--craie);color:var(--fond);border-radius:16px;padding:12px 16px;font-weight:700;text-align:center}
 @media (min-width:760px){
   #voile{align-items:center}#feuille{border-radius:28px}
-  .tete-joueur{width:104px}.tete-joueur .rond{width:80px;height:80px;font-size:44px}
+  .tete-joueur{width:104px;font-size:16px}.tete-joueur .rond{width:80px;height:80px;font-size:44px}.tete-joueur i{left:calc(50% + 20px)}
 }
 @media (min-width:760px) and (orientation:landscape){
   .deux-col{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}

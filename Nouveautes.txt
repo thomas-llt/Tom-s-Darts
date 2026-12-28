@@ -5,6 +5,10 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.12.2, 28 décembre 2026
+  - Page Jouer : tous les joueurs tiennent à l'écran avec leur ordre de
+    passage, et les titres longs ne passent plus sous le bouton des règles.
+
 bêta 0.12.1, 28 décembre 2026
   - iPhone : la barre du bas ne bouge plus, la page ne passe plus sous l'heure
     et le clavier ne cache plus les fenêtres.

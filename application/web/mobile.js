@@ -79,6 +79,7 @@ function salon() {
     const c = man.children[i], o = s.toutes[x.id];
     poser(c.querySelector(".signe"), signe(x.id, o));
     poser(c.querySelector("h2"), esc(x.nom));
+    c.querySelector("h2").classList.toggle("long", /\S{11}/.test(x.nom));      // « Entraînement » d'un seul tenant
     poser(c.querySelector(".corps"), reglagesJeu(x, o));
     c.classList.toggle("choisi", x.id === s.jeu);
   });
@@ -86,7 +87,7 @@ function salon() {
   centrer(s.jeu);
   const presents = s.presents.map(i => E.joueurs.find(p => p.id === i)).filter(Boolean);
   const absents = E.joueurs.filter(p => !s.presents.includes(p.id));
-  poser($("#equipe"), presents.map((p, i) => `<button class="tete-joueur" data-a="joueur" data-id="${p.id}">${rond(p)}<span class="n">${esc(p.nom)}</span>${i === 0 && presents.length > 1 ? '<small>Commence</small>' : ""}</button>`).join("")
+  poser($("#equipe"), presents.map((p, i) => `<button class="tete-joueur" data-a="joueur" data-id="${p.id}">${rond(p)}${presents.length > 1 ? `<i aria-label="Joue en ${i + 1}">${i + 1}</i>` : ""}<span class="n">${esc(p.nom)}</span></button>`).join("")
     + (presents.length < 8 ? `<button class="tete-joueur ajouter" data-a="inviter"><span class="rond">${trait("plus")}</span><span class="n">Ajouter</span></button>` : ""));
   poser($("#melanger"), trait("hasard") + "Au hasard");
   $("#melanger").hidden = $("#aide-ordre").hidden = presents.length < 2;
