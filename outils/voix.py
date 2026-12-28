@@ -53,13 +53,19 @@ def phrases():
 
 # La voix lit souvent le « x » de dix, six ou soixante comme dans « taxi » : on l'écrit comme il s'entend.
 PRONONCER = {"soixante": "soissante", "dix-huit": "dizuite", "dix-neuf": "dizneuf", "dix-sept": "disse-sette",
-             "dix": "disse", "six": "sisse", "deux": "deu"}
+             "dix": "disse", "six": "sisse", "deux": "deu",
+             # Le « t » de huit s'entend, celui de quatre-vingt-un et quatre-vingt-onze non.
+             "huit": "huite", "quatre-vingt-un": "quatre-vin-un", "quatre-vingt-onze": "quatre-vin-onze",
+             "quatre-vingt-huit": "quatre-vin-huite"}
+# Nombres où Thomas préfère « cinq » écrit comme il s'entend.
+CINQ = {35, 45, 54, 55, 57, 145, 151, 154, 155, 156, 157, 165}
 
 
-def prononce(texte):
-    for ecrit, dit in PRONONCER.items():
-        texte = texte.replace(ecrit, dit).replace(ecrit.capitalize(), dit.capitalize())
-    return texte
+def prononce(texte, n=None):
+    table = PRONONCER | ({"cinquante": "sinkante", "cinq": "sinke"} if n in CINQ else {})
+    # En une passe, les plus longs d'abord : « dix-huit » avant « huit ».
+    motif = "|".join(sorted(table, key=len, reverse=True))
+    return re.sub(motif, lambda m: table[m[0].lower()].capitalize() if m[0][0].isupper() else table[m[0]], texte, flags=re.I)
 
 
 # Autre tournure pour les nombres que la voix dit mal avec la première.
@@ -120,7 +126,7 @@ def main():
         modele = modele or tout[nom][0]
         texte = modele if n is None else modele.format(mots(n))
         texte = texte[0].upper() + texte[1:]
-        texte = prononce(texte)
+        texte = prononce(texte, n)
         bonnes, lus = [], []
         for _ in range(ESSAIS):
             brut, sr = voix.brute(texte)
