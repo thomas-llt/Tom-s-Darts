@@ -45,6 +45,48 @@ const Sons = (() => {
     voix = l.find(v => v.localService && /FR/.test(v.lang)) || l.find(v => v.localService) || l[0];
   };
   if (window.speechSynthesis) { chercherVoix(); speechSynthesis.onvoiceschanged = chercherVoix; }
+  // Voix de l'ordinateur : en secours, tant que celle du commentateur n'est pas prête.
+  const ordinateur = (dire, quand, couper) => {
+    if (!dire || !window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(dire);
+    u.lang = "fr-FR"; u.volume = volume; if (voix) u.voice = voix;
+    if (couper) speechSynthesis.cancel();
+    setTimeout(() => speechSynthesis.speak(u), Math.max(0, quand - performance.now()));
+  };
+  // Le commentateur : des extraits mis bout à bout, avec le micro et la résonance d'une salle.
+  const memoire = new Map();
+  let salle, libre = 0, enCours = [], tour = 0;
+  const charger = u => {
+    if (!memoire.has(u)) memoire.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((oui, non) => ctx.decodeAudioData(b, oui, non))).catch(e => { memoire.delete(u); throw e; }));
+    return memoire.get(u);
+  };
+  const micro = () => {
+    if (salle) return salle;
+    const n = ctx.sampleRate * .6, b = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (const k of [0, 1]) { const a = b.getChannelData(k); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.exp(-i / ctx.sampleRate / .14); }
+    const presence = ctx.createBiquadFilter(), presse = ctx.createDynamicsCompressor(), echo = ctx.createConvolver(), dose = ctx.createGain(), gain = ctx.createGain();
+    presence.type = "peaking"; presence.frequency.value = 3000; presence.gain.value = 3;
+    presse.threshold.value = -22; presse.ratio.value = 4; presse.attack.value = .005; presse.release.value = .09;
+    echo.buffer = b; dose.gain.value = .22; gain.gain.value = 1.3;
+    presence.connect(presse); presse.connect(gain).connect(sortie); presse.connect(echo).connect(dose).connect(sortie);
+    return salle = presence;
+  };
+  const commenter = async (extraits, quand, couper, secours) => {
+    if (!extraits.length) return secours();
+    const moi = ++tour;
+    let sons;
+    try { sons = await Promise.all(extraits.map(charger)); } catch { return secours(); }
+    // Une annonce arrivée entre-temps remplace celle qui attendait son tour.
+    if (couper || moi !== tour) { if (moi !== tour) return; enCours.forEach(s => s.stop()); libre = 0; }
+    let t = Math.max(ctx.currentTime + Math.max(0, quand - performance.now()) / 1000, libre);
+    enCours = enCours.filter(s => !s.fini);
+    for (const b of sons) {
+      const s = ctx.createBufferSource();
+      s.buffer = b; s.connect(micro()); s.start(t); s.onended = () => s.fini = true;
+      enCours.push(s); t += b.duration + .12;
+    }
+    libre = t;
+  };
   return {
     bloque: () => pret().state === "suspended",
     debloquer: () => pret().resume(),
@@ -52,12 +94,11 @@ const Sons = (() => {
       volume = c.volume / 100; pret();
       if (ctx.state === "suspended") ctx.resume();
       if (c.sons) effets.forEach(e => SONS[e.son]?.());
-      const dire = effets.map(e => e.dire).filter(Boolean).join(". ");
-      if (!dire || !c.voix || !window.speechSynthesis) return;
-      const u = new SpeechSynthesisUtterance(dire);
-      u.lang = "fr-FR"; u.volume = volume; if (voix) u.voice = voix;
-      if (effets.some(e => e.son === "victoire")) speechSynthesis.cancel();
-      setTimeout(() => speechSynthesis.speak(u), c.sons ? (effets.some(e => ["victoire", "depasse"].includes(e.son)) ? 900 : 250) : 0);
+      if (!c.voix) return;
+      const dire = effets.map(e => e.dire).filter(Boolean).join(". "), extraits = effets.flatMap(e => e.voix || []);
+      const fort = effets.some(e => ["victoire", "depasse"].includes(e.son));
+      const quand = performance.now() + (c.sons ? fort ? 900 : 250 : 0);
+      commenter(extraits, quand, fort, () => ordinateur(dire, quand, effets.some(e => e.son === "victoire")));
     },
   };
 })();

@@ -13,9 +13,9 @@ function accueil(e) {
   const opts = j.options.filter(o => !(j.id === "x01" && o.cle === "depart"));
   const qui = e.salon.presents.map(i => e.joueurs.find(p => p.id === i)).filter(Boolean);
   const [a, ...autres] = e.adresses;
-  return `<p class="doux">Choix du jeu</p><h1 class="chiffres">${esc(titre)}</h1><p class="resume">${esc(j.resume)}</p>
+  return `<p class="doux">Choix du jeu</p><h1 class="chiffres ${String(titre).length > 12 ? "long" : ""}">${esc(titre)}</h1><p class="resume">${esc(j.resume)}</p>
     <div class="opts">${opts.map(o => `<span><span class="doux">${esc(o.nom)} :</span> <strong>${esc(nomOption(o, e.salon.options[o.cle]))}</strong></span>`).join("")}</div>
-    <div class="qui">${qui.map(p => `<span style="--c:${p.couleur}"><i class="rond chiffres">${initiale(p)}</i>${esc(p.nom)}</span>`).join("") || '<span class="doux">Aucun joueur pour l’instant</span>'}</div>
+    <div class="qui ${qui.length > 4 ? "serre" : ""}">${qui.map(p => `<span style="--c:${p.couleur}"><i class="rond chiffres">${initiale(p)}</i>${esc(p.nom)}</span>`).join("") || '<span class="doux">Aucun joueur pour l’instant</span>'}</div>
     <div class="qr">${a ? `<img src="/qr.svg?${encodeURIComponent(a)}" alt="Code à scanner"><div><strong>Scanne pour prendre la main</strong><p>${esc(a.replace("http://", ""))}</p><p>ou ${esc(fixe.nomLocal)}</p><p class="doux">Téléphone ou tablette sur le même wifi${autres.length ? `. Sinon, essaie ${autres.slice(0, 2).map(x => esc(x.replace("http://", ""))).join(" ou ")}` : ""}</p></div>` : `<div><strong>Pas de réseau</strong><p class="doux">Connecte cet ordinateur au wifi pour utiliser le téléphone.</p></div>`}</div>`;
 }
 

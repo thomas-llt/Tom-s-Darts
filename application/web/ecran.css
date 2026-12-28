@@ -45,10 +45,12 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 .cricket svg{width:calc(4*var(--u));height:calc(4*var(--u));vertical-align:middle;stroke:currentColor;stroke-width:3.2;fill:none;stroke-linecap:round}
 /* Accueil */
 .accueil h1{font-size:calc(15*var(--u));line-height:.9;margin:calc(1*var(--u)) 0 calc(2*var(--u))}
+.accueil h1.long{font-size:calc(11*var(--u))}   /* « Tour de l'horloge » sur une seule ligne */
 .accueil .resume{font-size:calc(4.2*var(--u))}
 .opts{display:flex;flex-wrap:wrap;gap:calc(1*var(--u)) calc(4*var(--u));margin-top:calc(3*var(--u));font-size:calc(3.3*var(--u))}
 .qui{display:flex;flex-wrap:wrap;gap:calc(1*var(--u)) calc(3*var(--u));margin-top:calc(4*var(--u));font-size:calc(4*var(--u))}
-.qr{margin-top:auto;display:flex;gap:calc(3*var(--u));align-items:center}
+.serre{font-size:calc(3.3*var(--u));gap:calc(1.1*var(--u)) calc(2.4*var(--u));margin-top:calc(3*var(--u))}
+.qr{margin-top:auto;padding-top:calc(3*var(--u));display:flex;gap:calc(3*var(--u));align-items:center}
 .qr img{width:calc(25*var(--u));height:calc(25*var(--u));border-radius:calc(1*var(--u))}
 .qr strong{display:block;font-size:calc(3.8*var(--u));margin-bottom:calc(1*var(--u))}
 .qr p.doux{margin-top:calc(1*var(--u));font-size:calc(2.5*var(--u))}

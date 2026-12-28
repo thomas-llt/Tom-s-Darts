@@ -19,6 +19,7 @@ sys.path.insert(0, str(ICI / "lib"))
 
 import segno  # noqa: E402
 from application import Application, Erreur, donnees_fixes  # noqa: E402
+from commentateur import Commentateur  # noqa: E402
 from donnees import dossier_par_defaut, reprendre_anciennes  # noqa: E402
 from miseajour import MiseAJour  # noqa: E402
 from nom_local import NOM, NomLocal  # noqa: E402
@@ -26,7 +27,7 @@ from version import VERSION  # noqa: E402
 
 WEB = ICI / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
-         ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml",
+         ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".mp3": "audio/mpeg", ".svg": "image/svg+xml",
          ".webmanifest": "application/manifest+json"}
 SANS_CONSOLE = sys.stdout is None      # lancée par le raccourci, avec pythonw
 PAGES = {"/": "mobile.html", "/ecran": "ecran.html"}
@@ -87,6 +88,9 @@ class Requete(BaseHTTPRequestHandler):
             segno.make(a[0] if a else "http://localhost", error="m").save(
                 b, kind="svg", border=2, scale=8, dark="#121215", light="#f6f4f2", svgclass=None, omitsize=True)
             return self._repondre(200, b.getvalue(), "image/svg+xml")
+        if chemin.startswith("/prenom/"):
+            c = self.app.commentateur and self.app.commentateur.chemin(chemin[8:])
+            return self._repondre(200, c.read_bytes(), "audio/wav", "max-age=31536000") if c else self._repondre(404, b"", "text/plain")
         f = (WEB / PAGES.get(chemin, chemin.lstrip("/"))).resolve()
         if WEB in f.parents and f.is_file() and f.suffix in TYPES:
             return self._repondre(200, f.read_bytes(), TYPES[f.suffix])
@@ -251,6 +255,13 @@ def main():
     nom_local = NomLocal()
     maj = MiseAJour(app, a.donnees)
     app.installer_maj = maj.installer
+
+    def publier():
+        with app.cond:
+            app._publier()
+    app.commentateur = Commentateur(a.donnees / "voix", changement=publier)
+    app.commentateur.preparer(j["nom"] for j in app.joueurs)
+    app.commentateur.demarrer()
 
     def suivre_reseau():
         """Le portable peut changer de wifi : on garde l'adresse à jour."""

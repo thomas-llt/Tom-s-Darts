@@ -64,13 +64,15 @@ class Jeu:
     def cibles(self): return []
     def unite(self): return ""
     def annonce_tour(self): return ""
+    def voix_tour(self): return []
     def tours_max(self): return INFINI
     def classement_final(self): return []
     def extra(self): return {}
 
     # Déroulement
-    def effet(self, son, dire=""):
-        self.effets.append({"son": son, "dire": dire})
+    def effet(self, son, dire="", voix=()):
+        """`voix` : extraits du commentateur (voir commentateur.py) ; `dire` sert quand il en manque un."""
+        self.effets.append({"son": son, "dire": dire, "voix": list(voix)})
 
     def nom_de(self, i):
         return self.joueurs[i]["nom"]
@@ -105,12 +107,18 @@ class Jeu:
         if self.dernier_du_tour() and self.tours_max() and self.tour >= self.tours_max():
             self.finir(self.classement_final())
         elif self.depasse:
-            self.effet("depasse", "Dépassé !")
+            self.effet("depasse", "Dépassé !", ["depasse"])
         else:
-            self.effet("volee", self.annonce_volee())
+            self.effet("volee", self.annonce_volee(), self.voix_volee())
 
     def annonce_volee(self):
         return str(self.total_volee) if self.total_volee else "Zéro"
+
+    def voix_volee(self):
+        """Le total annoncé par le commentateur, qui s'emballe à partir de 100."""
+        if not self.annonce_volee():
+            return []
+        return [f"v{self.total_volee}"] + (["bravo"] if self.total_volee >= 100 else [])
 
     def suivant(self):
         if self.statut == "fini":
@@ -130,7 +138,7 @@ class Jeu:
         self.debut_volee()
         nom = self.nom_de(self.courant)
         suite = self.annonce_tour()
-        self.effet("suivant", f"{nom}, {suite}" if suite else f"{nom}, à toi")
+        self.effet("suivant", f"{nom}, {suite}" if suite else f"{nom}, à toi", [f"atoi:{nom}", *self.voix_tour()])
 
     def volees(self):
         """Toutes les volées : (joueur, touches, dépassée)."""
@@ -147,7 +155,7 @@ class Jeu:
         self.gagnants = gagnants
         noms = " et ".join(self.nom_de(i) for i in gagnants)
         self.effet("victoire", f"Victoire de {noms} !" if len(gagnants) == 1
-                   else f"Égalité entre {noms} !")
+                   else f"Égalité entre {noms} !", [f"victoire:{noms}"] if len(gagnants) == 1 else ["egalite"])
 
     def finir_maintenant(self, gagnants):
         """Victoire en pleine volée."""
@@ -312,6 +320,10 @@ class X01(Jeu):
         r = self.reste[self.courant]
         return f"reste {r}" if r <= 170 else ""
 
+    def voix_tour(self):
+        r = self.reste[self.courant]
+        return [f"r{r}"] if r <= 170 else []
+
     def principal(self, i): return self.reste[i]
     def unite(self): return "points restants"
     def detail(self, i): return "" if self.entre[i] else "Attend un double"
@@ -444,6 +456,11 @@ class Horloge(Jeu):
 
     def annonce_volee(self): return ""
     def annonce_tour(self): return f"vise le {self.nom_vise(self.courant)}"
+
+    def voix_tour(self):
+        v = self.vise[self.courant]
+        return ["cbull" if v == 21 else f"c{v}"]
+
     def consigne(self): return f"Vise le {self.nom_vise(self.courant)}"
     def principal(self, i): return self.nom_vise(i)
     def unite(self): return "numéro à viser"
@@ -570,6 +587,7 @@ class Shanghai(Jeu):
     def unite(self): return "points"
     def consigne(self): return f"Vise le {self.tour}"
     def annonce_tour(self): return f"vise le {self.tour}"
+    def voix_tour(self): return [f"c{self.tour}"]
     def cibles(self): return [[self.tour, m] for m in (1, 2, 3)]
     def tours_max(self): return self.opt["tours"]
     def classement_final(self): return self.meilleurs(self.score)
@@ -617,6 +635,12 @@ class Moitie(Jeu):
 
     def annonce_volee(self):
         return "Divisé par deux" if self.coupe else str(self.total_volee)
+
+    def voix_volee(self):
+        return ["divise"] if self.coupe else super().voix_volee()
+
+    def voix_tour(self):
+        return [{"D": "cdouble", "T": "ctriple", "B": "cbull"}.get(self.but, f"c{self.but}")]
 
     def nom_but(self):
         return {"D": "un double", "T": "un triple", "B": "le bull"}.get(self.but, f"le {self.but}")

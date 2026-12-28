@@ -9,6 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
+import commentateur
 import leds
 from cible import places
 from moteur import JEUX, Partie, catalogue, options_valides
@@ -44,6 +45,7 @@ class Application:
         self.regles = False
         self.maj = None            # nouvelle version trouvée
         self.installer_maj = None
+        self.commentateur = None
         self.led_breve = None      # essai depuis les réglages, double ou triple
         self.num_led = 0
         self.minuteur = None
@@ -99,13 +101,16 @@ class Application:
             "salon": {**self.salon, "options": options_valides(jeu, self.salon["options"].get(jeu, {})),
                       "toutes": {j: options_valides(j, self.salon["options"].get(j, {})) for j in JEUX}},
             "partie": self.partie.vue() if self.partie else None,
-            "effets": self.effets,
+            "effets": self.effets, "voix": self.commentateur.etat if self.commentateur else None,
         }
 
     def _publier(self, effets=()):
         for e in effets or ():
             self.num_effet += 1
-            self.effets = (self.effets + [{**e, "n": self.num_effet}])[-12:]
+            extraits = [commentateur.adresse(v) for v in e.get("voix", ())]
+            self.effets = (self.effets + [{**e, "voix": extraits, "n": self.num_effet}])[-12:]
+        if self.commentateur:
+            self.commentateur.preparer(j["nom"] for j in self.joueurs)
         self.version += 1
         self._programmer_passage()
         self.cond.notify_all()
@@ -247,7 +252,7 @@ class Application:
     def _lancer_partie(self, jeu, joueurs, options):
         self.partie = Partie(jeu, joueurs, options)
         self.regles = False
-        return [{"son": "debut", "dire": f"{joueurs[0]['nom']} commence"}]
+        return [{"son": "debut", "dire": f"{joueurs[0]['nom']} commence", "voix": [f"debut:{joueurs[0]['nom']}"]}]
 
     def do_revanche(self, d):
         p = self._en_partie()
@@ -380,7 +385,7 @@ class Application:
         self.installer_maj()
 
     def do_tester_son(self, d):
-        return [{"son": "triple", "dire": "Cent quatre-vingts !"}]
+        return [{"son": "triple", "dire": "Cent quatre-vingts !", "voix": ["v180", "bravo"]}]
 
     # Entrée des caméras ---------------------------------------------------
     def capteur(self, d):
