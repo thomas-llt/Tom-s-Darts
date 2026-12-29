@@ -139,6 +139,75 @@ class Statistiques(unittest.TestCase):
         self.app = Application(self.dossier)
         self.assertEqual(self.stats("Zoé")["parties"], 2)
 
+    def gains(self):
+        return {j["nom"]: j["victoires"] for j in self.app.vue()["partie"]["joueurs"]}
+
+    def gagner(self):
+        """Le joueur dont c'est le tour gagne un 170."""
+        self.volee((20, 3), (20, 3), (25, 2))
+
+    def test_victoires_a_la_suite(self):
+        self.debut("Zoé", "Léo", depart=170)
+        self.assertEqual(self.gains(), {"Zoé": 0, "Léo": 0})
+        self.gagner()
+        self.assertEqual(self.gains(), {"Zoé": 1, "Léo": 0})     # dès la victoire
+        self.faire("annuler")
+        self.assertEqual(self.gains(), {"Zoé": 0, "Léo": 0})
+        self.faire("flechette", n=25, m=2)
+        self.faire("revanche")
+        self.gagner()                                            # Léo a commencé
+        self.app = Application(self.dossier)
+        self.assertEqual(self.gains(), {"Zoé": 1, "Léo": 1})
+        self.faire("quitter")
+        self.faire("melanger")                                   # l'ordre ne change pas la série
+        self.faire("demarrer")
+        self.faire("quitter")                                    # partie abandonnée
+        self.faire("demarrer")
+        self.assertEqual(self.gains(), {"Zoé": 1, "Léo": 1})
+
+    def test_victoires_repartent_a_zero(self):
+        self.debut("Zoé", "Léo", depart=170)
+        self.gagner()
+        self.faire("victoires_zero")
+        self.assertEqual(self.gains(), {"Zoé": 0, "Léo": 0})
+        self.faire("revanche")
+        self.assertEqual(self.gains(), {"Zoé": 0, "Léo": 0})
+        self.gagner()
+        self.assertEqual(self.gains(), {"Zoé": 0, "Léo": 1})
+        self.faire("quitter")
+        self.app.serie["heure"] -= 7 * 3600                      # le lendemain
+        self.faire("demarrer")
+        self.assertEqual(self.gains(), {"Zoé": 0, "Léo": 0})
+        self.gagner()
+        self.faire("quitter")
+        self.faire("ajouter_joueur", nom="Ana")
+        self.faire("demarrer")
+        self.assertEqual(set(self.gains().values()), {0})
+        self.gagner()
+        self.faire("quitter")
+        self.faire("jeu", jeu="plushaut")
+        self.faire("demarrer")
+        self.assertEqual(set(self.gains().values()), {0})
+
+    def test_victoires_seul_ou_en_tournoi(self):
+        self.debut("Zoé", depart=170)
+        self.gagner()
+        self.assertEqual(self.gains(), {"Zoé": 0})
+        self.faire("quitter")
+        self.faire("ajouter_joueur", nom="Léo")
+        self.faire("demarrer")
+        self.gagner()
+        self.faire("quitter")
+        self.faire("ajouter_joueur", nom="Ana", tournoi=True)
+        self.faire("tournoi_creer")
+        self.faire("tournoi_match")
+        self.gagner()
+        self.assertEqual(set(self.gains().values()), {0})
+        self.faire("tournoi_suite")
+        self.app.salon["presents"] = [j["id"] for j in self.app.joueurs[:2]]
+        self.faire("demarrer")                                   # le tournoi n'a rien changé à la série
+        self.assertEqual(self.gains(), {"Zoé": 1, "Léo": 0})
+
 
 if __name__ == "__main__":
     unittest.main()

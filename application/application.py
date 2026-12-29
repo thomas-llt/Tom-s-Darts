@@ -22,6 +22,7 @@ COULEURS = ["#ff8a3d", "#f2c63a", "#4aa3e0", "#c77dd6", "#5fc08a", "#f08ab0", "#
 # Le rouge est réservé au dépassement depuis la bêta 0.7.
 ANCIENNES_COULEURS = {"#e8503a": "#ff8a3d", "#e58b3c": "#d9c7a0", "#f2b632": "#f2c63a"}
 MAX_JOUEURS = 8
+PAUSE_SERIE = 6 * 3600       # après six heures sans jouer, le compteur de victoires repart à zéro
 CONFIG = {"sons": True, "voix": True, "humour": True, "volume": 70, "passage": 0, "halo": True, "luminosite": 80,
           "leds": {k: v[2] for k, v in leds.SITUATIONS.items()}}
 
@@ -70,6 +71,7 @@ class Application:
                 self.partie = Partie(**p)
             except Exception as err:
                 print("Partie précédente illisible, ignorée :", err)
+        self.serie = r.get("serie")    # victoires des parties enchaînées, voir _serie_de
         self.tournoi = None
         t = self._lire("tournoi.json")
         if t:
@@ -94,7 +96,8 @@ class Application:
             print("Enregistrement impossible :", err)
 
     def _sauver(self):
-        self._ecrire("reglages.json", {"config": self.config, "joueurs": self.joueurs, "salon": self.salon})
+        self._ecrire("reglages.json", {"config": self.config, "joueurs": self.joueurs, "salon": self.salon,
+                                      "serie": self.serie})
         self._ecrire("partie.json", self.partie.sauver() if self.partie else None)
         self._ecrire("tournoi.json", self.tournoi.sauver() if self.tournoi else None)
 
@@ -113,10 +116,18 @@ class Application:
             "salon": {**self.salon, "options": options_valides(jeu, self.salon["options"].get(jeu, {})),
                       "tournoi": self._inscriptions(),
                       "toutes": {j: options_valides(j, self.salon["options"].get(j, {})) for j in JEUX}},
-            "partie": self.partie.vue() if self.partie else None,
+            "partie": self._vue_partie(),
             "tournoi": self.tournoi.vue(self.partie) if self.tournoi else None,
             "effets": self.effets, "voix": self.commentateur.etat if self.commentateur else None,
         }
+
+    def _vue_partie(self):
+        if not self.partie:
+            return None
+        v, victoires = self.partie.vue(), self._victoires()
+        for j in v["joueurs"]:
+            j["victoires"] = victoires.get(j["id"], 0)
+        return v
 
     def _publier(self, effets=()):
         for e in effets or ():
@@ -302,7 +313,40 @@ class Application:
             raise Erreur("Ajoute au moins un joueur." if mini == 1 else f"Il faut au moins {mini} joueurs.")
         if self.tournoi and self.tournoi.fini:
             self.tournoi = None
-        return self._lancer_partie(jeu, js, self.salon["options"].get(jeu, {}))
+        effets = self._lancer_partie(jeu, js, self.salon["options"].get(jeu, {}))
+        self.serie = self._serie_de(self.partie)
+        return effets
+
+    # Victoires de la série : mêmes joueurs, même jeu, hors tournoi ---------
+    def _serie_de(self, p):
+        """La série que cette partie continue, ou une nouvelle."""
+        cle = {"jeu": p.jeu, "joueurs": sorted(j["id"] for j in p.joueurs)}
+        s = self.serie
+        if s and {k: s[k] for k in cle} == cle and time.time() - s["heure"] < PAUSE_SERIE:
+            return s
+        return {**cle, "gains": {}, "heure": time.time(), "sauf": None}
+
+    def _victoires(self):
+        """{id: victoires}. La partie affichée compte dès sa victoire, et ne compte plus si on l'annule."""
+        p, s = self.partie, self.serie
+        if len(p.joueurs) < 2 or self._match_en_cours() is not None:
+            return {}
+        gains = dict(s["gains"]) if s else {}
+        if not s or s["sauf"] != p.id:
+            for g in p.moteur.gagnants:
+                ident = p.joueurs[g]["id"]
+                gains[ident] = gains.get(ident, 0) + 1
+        return gains
+
+    def _ranger(self):
+        """La partie affichée se termine : elle rejoint les statistiques et la série."""
+        self.historique.ajouter(self.partie)
+        if self._match_en_cours() is None:
+            self.serie = {**(self.serie or self._serie_de(self.partie)), "gains": self._victoires(), "heure": time.time()}
+
+    def do_victoires_zero(self, d):
+        p = self._en_partie()
+        self.serie = {**(self.serie or self._serie_de(p)), "gains": {}, "sauf": p.id if p.moteur.statut == "fini" else None}
 
     def _lancer_partie(self, jeu, joueurs, options):
         self.partie = Partie(jeu, joueurs, options)
@@ -315,7 +359,7 @@ class Application:
             raise Erreur("La partie n'est pas terminée.")
         if self._match_en_cours() is not None:
             raise Erreur("Pas de revanche pendant un tournoi.")
-        self.historique.ajouter(p)
+        self._ranger()
         return self._lancer_partie(p.jeu, p.joueurs[1:] + p.joueurs[:1], p.options)
 
     def statistiques(self):
@@ -333,7 +377,7 @@ class Application:
         """Pendant un tournoi, un match abandonné reste à jouer ; un match gagné compte."""
         k, effets = self._match_en_cours(), None
         if self.partie:
-            self.historique.ajouter(self.partie)
+            self._ranger()
         if k is not None:
             gagnants = self._gagnants_du_match()
             if gagnants and (len(gagnants) == 1 or self.tournoi.nul_permis(k)):

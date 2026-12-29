@@ -43,6 +43,17 @@ main{height:100%;display:grid;grid-template-columns:48% 1fr;grid-template-rows:m
 .cricket td:last-child{font-size:calc(5*var(--u));border-radius:0 calc(1*var(--u)) calc(1*var(--u)) 0;padding:0 calc(1.2*var(--u))}
 .cricket .actif td{background:var(--c);color:#121215;font-weight:700}
 .cricket svg{width:calc(4*var(--u));height:calc(4*var(--u));vertical-align:middle;stroke:currentColor;stroke-width:3.2;fill:none;stroke-linecap:round}
+/* Parties gagnées : discret, à côté du prénom */
+.gains{flex:none;display:inline-flex;align-items:center;gap:.2em;font-size:calc(2.5*var(--u));font-weight:400;color:var(--doux)}
+.gains .coupe{width:1.1em;height:1.1em}
+.actif .gains{color:inherit}
+.deux .j .t{display:grid;grid-template-columns:minmax(0,auto) 1fr;gap:0 calc(1*var(--u));align-items:center}
+.deux .j .t .n:nth-last-child(2),.deux .j .t .doux{grid-column:1/-1}
+.deux .j .t .doux{margin-left:0}.deux .j .t .doux:empty{display:none}
+.deux .j .t .gains{display:inline-flex;font-size:calc(2.2*var(--u))}
+.cricket td:first-child div{display:flex;align-items:center;gap:calc(1*var(--u))}
+.cricket td:first-child div>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.cricket .gains .coupe{width:1.1em;height:1.1em;stroke-width:1.8}
 /* Accueil */
 .accueil h1{font-size:calc(15*var(--u));line-height:.9;margin:calc(1*var(--u)) 0 calc(2*var(--u))}
 .accueil h1.long{font-size:calc(11*var(--u))}   /* « Tour de l'horloge » sur une seule ligne */
