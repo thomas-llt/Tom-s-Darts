@@ -57,6 +57,7 @@ PRONONCER = {"soixante": "soissante", "dix-huit": "dizuite", "dix-neuf": "dizneu
              # Le « t » de huit s'entend, celui de quatre-vingt-un et quatre-vingt-onze non.
              "huit": "huite", "quatre-vingt-un": "quatre-vin-un", "quatre-vingt-onze": "quatre-vin-onze",
              "quatre-vingt-huit": "quatre-vin-huite"}
+# v81, v91 et r81 sont montés à la main (« quatre-vingt » + « un point ») : ne pas les refabriquer.
 # Nombres où Thomas préfère « cinq » écrit comme il s'entend.
 CINQ = {35, 45, 54, 55, 57, 145, 151, 154, 155, 156, 157, 165}
 
