@@ -1,5 +1,5 @@
 """Numéro de version, affiché partout. La règle est dans Nouveautes.txt."""
-NUMERO = "0.14.2"
+NUMERO = "0.15"
 VERSION = f"bêta {NUMERO}"
 DEPOT = "thomas-llt/Tom-s-Darts"
 

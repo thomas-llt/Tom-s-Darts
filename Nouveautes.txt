@@ -5,6 +5,11 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.15, 29 décembre 2026
+  - Le commentateur lâche de temps en temps une petite phrase : beau score,
+    petits scores à la suite, trois fléchettes à côté. Elles restent rares et
+    se coupent dans les réglages.
+
 bêta 0.14.2, 29 décembre 2026
   - Commentateur : 81 et 91 sont bien prononcés à leur tour.
 

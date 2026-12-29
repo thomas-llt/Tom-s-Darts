@@ -87,8 +87,9 @@ def prononciation(joueur):
     return joueur.get("dit") or PRENOMS.get(joueur["nom"].lower(), joueur["nom"])
 
 
+# Petites phrases choisies à l'oreille ; leurs extraits ne se refabriquent pas avec outils/voix.py.
 HUMOUR = ("beau", "petit", "rien", "repart")
-VARIANTES = {"bravo": 4, "depasse": 2, "beau": 5, "petit": 9, "rien": 5, "repart": 3}
+VARIANTES = {"bravo": 4, "depasse": 2, "beau": 5, "petit": 8, "rien": 4, "repart": 3}
 _derniere = {}
 
 

@@ -119,8 +119,7 @@ class Jeu:
         """Le total annoncé par le commentateur, qui s'emballe à partir de 100."""
         if not self.annonce_volee():
             return []
-        return [f"v{self.total_volee}"] + (
-            ["parfait"] if self.total_volee == 180 else ["bravo"] if self.total_volee >= 100 else self.petite_phrase())
+        return [f"v{self.total_volee}"] + (["bravo"] if self.total_volee >= 100 else self.petite_phrase())
 
     def petite_phrase(self):
         """Un mot d'humeur, rare : pas plus d'un tous les deux tours de table, et jamais avant quatre volées."""
