@@ -20,7 +20,7 @@ COULEURS = ["#ff8a3d", "#f2c63a", "#4aa3e0", "#c77dd6", "#5fc08a", "#f08ab0", "#
 # Le rouge est réservé au dépassement depuis la bêta 0.7.
 ANCIENNES_COULEURS = {"#e8503a": "#ff8a3d", "#e58b3c": "#d9c7a0", "#f2b632": "#f2c63a"}
 MAX_JOUEURS = 8
-CONFIG = {"sons": True, "voix": True, "volume": 70, "passage": 0, "halo": True, "luminosite": 80,
+CONFIG = {"sons": True, "voix": True, "humour": True, "volume": 70, "passage": 0, "halo": True, "luminosite": 80,
           "leds": {k: v[2] for k, v in leds.SITUATIONS.items()}}
 
 
@@ -108,7 +108,8 @@ class Application:
     def _publier(self, effets=()):
         for e in effets or ():
             self.num_effet += 1
-            extraits = [commentateur.adresse(self._prononcer(v)) for v in e.get("voix", ())]
+            extraits = [commentateur.adresse(self._prononcer(v)) for v in e.get("voix", ())
+                        if self.config["humour"] or v not in commentateur.HUMOUR]
             self.effets = (self.effets + [{**e, "voix": extraits, "n": self.num_effet}])[-12:]
         if self.commentateur:
             self.commentateur.preparer(commentateur.prononciation(j) for j in self.joueurs)
@@ -376,7 +377,7 @@ class Application:
 
     def do_config(self, d):
         cle, v = d["cle"], d["valeur"]
-        if cle in ("sons", "voix", "halo"):
+        if cle in ("sons", "voix", "humour", "halo"):
             self.config[cle] = bool(v)
         elif cle in ("volume", "luminosite"):
             self.config[cle] = max(0, min(100, int(v)))

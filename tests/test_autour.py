@@ -150,9 +150,29 @@ class VoixDuCommentateur(unittest.TestCase):
                 self.assertTrue((extraits / a[1:]).is_file(), a)
             else:
                 self.assertRegex(a, r"^/prenom/(atoi|victoire|debut)-[0-9a-f]{12}\.wav$")
-        for genre, n in (("bravo", 4), ("depasse", 2)):
+        for genre, n in commentateur.VARIANTES.items():
             for i in range(1, n + 1):
                 self.assertTrue((extraits / "voix" / f"{genre}{i}.mp3").is_file())
+
+    def test_petites_phrases_rares(self):
+        """Trois volées faibles déclenchent un mot, puis plus rien avant deux tours de table."""
+        joueurs = [{"id": str(i), "nom": n, "couleur": "#fff"} for i, n in enumerate(("Léa", "Hugo"))]
+        p, quand = Partie("plushaut", joueurs, {}), []
+        for volee in range(16):
+            effets = []
+            for _ in range(3):
+                effets += p.flechette(*places(1, 1)[0], "manuel")
+            quand += [volee for e in effets for v in e["voix"] if v in commentateur.HUMOUR]
+            if p.moteur.statut == "fini":
+                break
+            p.suivant()
+        self.assertTrue(quand)
+        self.assertGreaterEqual(quand[0], 4)
+        self.assertTrue(all(b - a >= 4 for a, b in zip(quand, quand[1:])), quand)
+
+    def test_jamais_deux_fois_de_suite(self):
+        l = [commentateur.adresse("petit") for _ in range(60)]
+        self.assertTrue(all(a != b for a, b in zip(l, l[1:])))
 
     def test_chemin(self):
         with tempfile.TemporaryDirectory() as t:

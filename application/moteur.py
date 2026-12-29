@@ -50,6 +50,7 @@ class Jeu:
         self.lancees = [0] * self.nb
         self.meilleure = [0] * self.nb
         self.total_volee = 0
+        self.derniere_phrase = -99         # numéro de la volée qui a eu droit à une petite phrase
         self.preparer()
         self.debut_volee()
 
@@ -118,7 +119,30 @@ class Jeu:
         """Le total annoncé par le commentateur, qui s'emballe à partir de 100."""
         if not self.annonce_volee():
             return []
-        return [f"v{self.total_volee}"] + (["bravo"] if self.total_volee >= 100 else [])
+        return [f"v{self.total_volee}"] + (
+            ["parfait"] if self.total_volee == 180 else ["bravo"] if self.total_volee >= 100 else self.petite_phrase())
+
+    def petite_phrase(self):
+        """Un mot d'humeur, rare : pas plus d'un tous les deux tours de table, et jamais avant quatre volées."""
+        k = len(self.passees)
+        if k - self.derniere_phrase < max(4, 2 * self.nb):
+            return []
+        avant = 0                            # volées faibles du joueur, d'affilée, avant celle-ci
+        if self.avec_moyenne:
+            for i, volee, depasse in reversed(self.passees):
+                if i != self.courant:
+                    continue
+                if depasse or sum(d["points"] for d in volee) >= 30:
+                    break
+                avant += 1
+        genre = ("rien" if len(self.volee) == 3 and all(d["t"].n == 0 for d in self.volee) else
+                 "repart" if self.total_volee >= 60 and avant >= 3 else
+                 "beau" if self.total_volee >= 60 else
+                 "petit" if self.avec_moyenne and self.total_volee < 30 and avant >= 2 else "")
+        if not genre:
+            return []
+        self.derniere_phrase = k
+        return [genre]
 
     def suivant(self):
         if self.statut == "fini":

@@ -87,6 +87,11 @@ def prononciation(joueur):
     return joueur.get("dit") or PRENOMS.get(joueur["nom"].lower(), joueur["nom"])
 
 
+HUMOUR = ("beau", "petit", "rien", "repart")
+VARIANTES = {"bravo": 4, "depasse": 2, "beau": 5, "petit": 9, "rien": 5, "repart": 3}
+_derniere = {}
+
+
 def cle(genre, nom):
     return f"{genre}-{hashlib.sha256(nom.encode()).hexdigest()[:12]}"
 
@@ -96,8 +101,12 @@ def adresse(extrait):
     genre, _, nom = extrait.partition(":")
     if nom:
         return f"/prenom/{cle(genre, nom)}.wav"
-    variantes = {"bravo": 4, "depasse": 2}.get(genre)
-    return f"/voix/{genre}{random.randint(1, variantes) if variantes else ''}.mp3"
+    if genre in VARIANTES:
+        # Jamais deux fois la même phrase de suite.
+        n = random.choice([k for k in range(1, VARIANTES[genre] + 1) if k != _derniere.get(genre)])
+        _derniere[genre] = n
+        genre = f"{genre}{n}"
+    return f"/voix/{genre}.mp3"
 
 
 class Commentateur:
