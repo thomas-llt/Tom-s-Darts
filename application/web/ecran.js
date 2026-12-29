@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const cible = creerCible($("#cible"));
-let fixe, dernierEffet = null, connecte = true;
+let E, fixe, dernierEffet = null, connecte = true;
 
 const MARQUES = ["", '<path d="M5 19 19 5"/>', '<path d="M5 19 19 5M5 5l14 14"/>', '<path d="M7 17 17 7M7 7l10 10"/><circle cx="12" cy="12" r="10"/>'];
 const initiale = j => esc([...j.nom][0].toUpperCase());
@@ -37,10 +37,10 @@ function partie(p) {
     : p.consigne ? `<span>${esc(p.consigne)}</span>` : "";
   const nb = p.joueurs.length, grand = nb > (p.extra.cases ? 2 : 6) ? "moyen" : "";
   const cacher = p.extra.cases && nb > 4 ? "hidden" : "";   // le tableau prend toute la place
-  return `<div class="ligne"><div class="nom chiffres" style="--c:${j.couleur}"><i class="rond chiffres">${initiale(j)}</i>${esc(j.nom)}</div><span class="doux" style="white-space:nowrap">${esc(p.nom)} · tour ${p.tour}${p.toursMax ? "/" + p.toursMax : ""}</span></div>
+  return `<div class="ligne"><div class="nom chiffres" style="--c:${j.couleur}"><i class="rond chiffres">${initiale(j)}</i>${esc(j.nom)}</div><span class="doux" style="white-space:nowrap">${tourDuMatch(E)}${esc(p.nom)} · tour ${p.tour}${p.toursMax ? "/" + p.toursMax : ""}</span></div>
     <div class="geant chiffres ${grand}" ${cacher}>${esc(j.principal)}</div><p class="doux" ${cacher}>${esc(p.unite)}</p>
     <div class="info">${info}</div>
-    <div class="lancers">${cases}<div class="total chiffres">${p.avecPoints ? `${p.total}<small>pts</small>` : `${p.flechettes.length}<small>sur 3</small>`}</div></div>${tableau(p)}`;
+    <div class="lancers">${cases}<div class="total chiffres">${p.avecPoints ? `${p.total}<small>pts</small>` : `${p.flechettes.length}<small>sur 3</small>`}</div></div>${tableau(p)}${ensuite(E)}`;
 }
 
 function victoire(p) {
@@ -48,19 +48,22 @@ function victoire(p) {
   const st = [];
   if (seul && p.avecMoyenne) st.push(`Moyenne ${fr(seul.moyenne)} par volée`, `meilleure volée ${seul.meilleure}`);
   if (seul) st.push(`${seul.lancees} fléchettes`);
-  return `<p class="gagne">${seul ? "Victoire !" : "Égalité !"}</p><h1 class="chiffres">${g.map(j => esc(j.nom)).join(" et ")}</h1><p class="stats">${st.map(x => `<span>${x}</span>`).join("")}</p>
-    <div class="joueurs ${p.joueurs.length > 3 ? "deux" : ""}">${p.joueurs.map((j, i) => ligne(j, p.gagnants.includes(i), j.detail)).join("")}</div>`;
+  return `<p class="gagne">${seul ? "Victoire !" : E.tournoi?.departage ? "Égalité, il faut se départager !" : "Égalité !"}</p><h1 class="chiffres">${g.map(j => esc(j.nom)).join(" et ")}</h1><p class="stats">${st.map(x => `<span>${x}</span>`).join("")}</p>
+    <div class="joueurs ${p.joueurs.length > 3 ? "deux" : ""}">${p.joueurs.map((j, i) => ligne(j, p.gagnants.includes(i), j.detail)).join("")}</div>${ensuite(E)}`;
 }
 
 function afficher(e) {
-  const p = e.partie, d = $("#droite");
+  const p = e.partie, d = $("#droite"), t = !p && e.tournoi;
+  E = e;
+  document.querySelector("main").hidden = !!t; $("#tournoi").hidden = !t;
+  if (t) poser($("#tournoi"), ecranTournoi(t));
   document.body.classList.toggle("lueur", !p);
   d.className = !p ? "accueil" : p.statut === "fini" ? "victoire" : "";
   poser(d, !p ? accueil(e) : p.statut === "fini" ? victoire(p) : partie(p));
   cible.placer(p ? p.flechettes : []);
   cible.viser(p ? p.cibles : []);
   cible.led(e.led, e.config.halo);
-  $("#marque").hidden = $("#version").hidden = !!p; $("#version").textContent = "Version " + fixe.version;
+  $("#marque").hidden = $("#version").hidden = !!p; $("#version").textContent = (t && e.adresses.length ? `Télécommande : ${fixe.nomLocal} · ` : "") + "Version " + fixe.version;
   $("#maj").hidden = !!p || !e.maj;
   if (e.maj) poser($("#maj"), e.maj.etat === "encours" ? `<strong>Mise à jour en cours, l’écran revient tout seul…</strong>` : `<strong>${esc(e.maj.nom)} ${e.maj.etat === "echec" ? ": échec, réessaie plus tard" : "est disponible"}</strong><button id="installer">${e.maj.etat === "echec" ? "Réessayer" : "Mettre à jour"}</button>`);
   const r = $("#regles");

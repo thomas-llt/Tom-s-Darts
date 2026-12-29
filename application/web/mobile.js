@@ -33,6 +33,7 @@ const TRAITS = {
   reglages: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   tours: '<path d="M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/>',
   coeur: '<path d="M12 20S4 15 4 9.5A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 8 2C20 15 12 20 12 20z"/>',
+  trophee: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3.5 1.5 5 4 5.2M17 6h3.5c0 3.5-1.5 5-4 5.2M12 15v4M8 20h8"/>',
   // Un signe par jeu
   cricket: '<circle cx="12" cy="12" r="9"/><path d="M7 17 17 7M7 7l10 10"/>',
   horloge: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2.5"/>',
@@ -99,6 +100,7 @@ function salon() {
   b.disabled = !pret;
   poser(b, `<span>${pret ? trait("jouer") + "Lancer la partie" : j.min > 1 ? `Il faut ${j.min} joueurs` : "Ajoute un joueur"}</span>`);
   poser($("#reglages-page"), reglages());
+  pageTournoi();
   $("#point-maj").hidden = !E.maj;
 }
 
@@ -132,7 +134,7 @@ addEventListener("resize", () => { if (E && !E.partie) { $("#manege")._place = f
 function partie() {
   const p = E.partie, j = p.joueurs[p.courant], fini = p.statut === "fini";
   const nom = fini ? p.gagnants.map(i => p.joueurs[i].nom).join(" et ") : j.nom;
-  poser($("#tete"), `${rond({ nom, couleur: fini ? "var(--vert)" : j.couleur })}<div class="nom"><strong class="chiffres">${esc(nom)}</strong><small>${fini ? (p.gagnants.length > 1 ? "Égalité !" : "Victoire !") : `${esc(p.nom)}, tour ${p.tour}${p.toursMax ? " sur " + p.toursMax : ""}`}</small></div>${fini ? "" : `<div class="score chiffres">${esc(j.principal)}</div>`}<button class="icone" data-a="menu" aria-label="Menu">${trait("reglages")}</button>`);
+  poser($("#tete"), `${rond({ nom, couleur: fini ? "var(--vert)" : j.couleur })}<div class="nom"><strong class="chiffres">${esc(nom)}</strong><small>${fini ? (p.gagnants.length > 1 ? "Égalité !" : "Victoire !") : `${enMatch() ? esc(E.tournoi.matchs[E.tournoi.enCours].tour) + ", " : ""}${esc(p.nom)}, tour ${p.tour}${p.toursMax ? " sur " + p.toursMax : ""}`}</small></div>${fini ? "" : `<div class="score chiffres">${esc(j.principal)}</div>`}<button class="icone" data-a="menu" aria-label="Menu">${trait("reglages")}</button>`);
   poser($("#lancers"), [0, 1, 2].map(i => {
     const f = p.flechettes[i];
     return f ? `<button class="chiffres m${f.m}" data-a="corriger" data-i="${i}">${f.code === "0" ? "Raté" : f.code}<small>${f.ignoree ? "non comptée" : "Corriger"}</small></button>` : `<button class="vide" disabled aria-label="Fléchette ${i + 1} à lancer"></button>`;
@@ -143,7 +145,8 @@ function partie() {
     : ch.length ? `<span class="doux">Pour finir</span>${ch.map(c => `<b>${c}</b>`).join("")}`
     : p.consigne ? esc(p.consigne) : `<span class="doux">${auTableau ? "Appui long : glisse ↑ double, ↓ triple" : "Touche la cible là où la fléchette est plantée."}</span>`);
   const suivant = p.joueurs.length > 1 ? "Joueur suivant" : "Volée suivante";
-  poser($("#actions"), fini ? `<button class="lancer" data-a="revanche"><span>${trait("jouer")}Revanche</span></button><button data-a="annuler">Annuler le dernier</button><button data-a="quitter">Changer de jeu</button>`
+  poser($("#actions"), fini && enMatch() ? `<button class="lancer" data-a="suite"><span>${trait(E.tournoi.departage ? "jouer" : "trophee")}${E.tournoi.departage ? "Départager" : "Suite du tournoi"}</span></button><button class="entier" data-a="annuler">Annuler le dernier</button>`
+    : fini ? `<button class="lancer" data-a="revanche"><span>${trait("jouer")}Revanche</span></button><button data-a="annuler">Annuler le dernier</button><button data-a="quitter">Changer de jeu</button>`
     : `${auTableau ? "" : `<button data-a="rate" ${p.statut !== "jeu" ? "disabled" : ""}>Raté</button>`}<button data-a="annuler" ${p.annulable ? "" : "disabled"}>Annuler</button><button class="lancer ${p.statut === "retrait" ? "" : "calme"}" data-a="suivant"><span>${suivant}</span></button>`);
   poser($("#scores"), p.joueurs.map((x, i) => `<div class="sc ${i === p.courant ? "actif" : ""}" style="--c:${x.couleur}">${rond(x)}<span class="n">${esc(x.nom)}</span><span class="doux">${esc(x.detail)}</span><span class="chiffres">${esc(x.principal)}</span></div>`).join(""));
   $("#cible").hidden = auTableau; $("#tableau").hidden = !auTableau;
@@ -329,7 +332,7 @@ function dessinerFeuille() {
   if (!feuille) return;
   const f = $("#feuille");
   $("#voile").hidden = false;
-  if (feuille.nom === "menu") poser(f, titre("Menu") + `<div class="pile"><button data-a="regles">Règles du jeu</button><button data-a="reglages">Réglages</button><button data-a="stats">Statistiques</button><button class="danger" data-a="abandon">${confirmer ? "Oui, abandonner cette partie" : "Quitter la partie"}</button></div>`);
+  if (feuille.nom === "menu") poser(f, titre("Menu") + `<div class="pile"><button data-a="regles">Règles du jeu</button><button data-a="reglages">Réglages</button><button data-a="stats">Statistiques</button><button class="danger" data-a="abandon">${confirmer ? "Oui, abandonner cette partie" : enMatch() ? "Quitter ce match, à rejouer" : "Quitter la partie"}</button></div>`);
   if (feuille.nom === "regles") poser(f, titre("Règles : " + jeuDe(feuille.x).nom) + `<ol class="regles">${jeuDe(feuille.x).regles.map(r => `<li><strong class="chiffres">${esc(r.titre)}</strong>${esc(r.texte)}</li>`).join("")}</ol>`);
   if (feuille.nom === "joueur") {
     f._quoi = null;
@@ -344,11 +347,13 @@ function dessinerFeuille() {
   }
   if (feuille.nom === "stats") poser(f, feuilleStats(feuille.x));
   if (feuille.nom === "reglages") poser(f, titre("Réglages") + reglages());
-  if (feuille.nom === "jeux") poser(f, titre("Tous les jeux") + `<div class="grille">${fixe.jeux.map(x => `<button data-a="jeu" data-id="${x.id}" class="${x.id === E.salon.jeu ? "choisi" : ""}"><span class="signe">${signe(x.id, E.salon.toutes[x.id])}</span><strong class="chiffres">${esc(x.nom)}</strong><small>${esc(x.resume)}</small></button>`).join("")}</div>`);
+  if (feuille.nom === "jeux") poser(f, titre("Tous les jeux") + `<div class="grille">${fixe.jeux.filter(x => feuille.x !== "tournoi" || !fixe.sansTournoi.includes(x.id)).map(x => `<button data-a="jeu" data-id="${x.id}" class="${x.id === E.salon.jeu ? "choisi" : ""}"><span class="signe">${signe(x.id, E.salon.toutes[x.id])}</span><strong class="chiffres">${esc(x.nom)}</strong><small>${esc(x.resume)}</small></button>`).join("")}</div>`);
+  if (feuille.nom === "forfait") { if (E.tournoi && !E.tournoi.fini && !E.partie && E.tournoi.prochain === feuille.x) poser(f, feuilleForfait()); else return fermer(); }
   if (feuille.nom === "inviter") {
     if (f._quoi !== "inviter") { f._html = null; f._quoi = "inviter"; f.innerHTML = titre("Qui joue ?") + `<div id="absents"></div><form class="ajout" id="ajout-feuille"><input name="nom" maxlength="14" placeholder="Nouveau prénom" aria-label="Prénom du joueur" autocomplete="off" enterkeyhint="done"><button>Ajouter</button></form>`; }
     const absents = E.joueurs.filter(p => !E.salon.presents.includes(p.id));
     poser($("#absents"), absents.length ? `<div class="equipe">${absents.map(p => `<button class="tete-joueur" data-a="presence" data-id="${p.id}">${rond(p)}<span class="n">${esc(p.nom)}</span></button>`).join("")}</div>` : "");
+    if (feuille.x === "tournoi") poser($("#absents"), "");
   } else f._quoi = null;
   if (feuille.nom === "corriger" && auTableau) {
     const f0 = E.partie?.volee === correction.volee && E.partie.flechettes[correction.i];
@@ -379,6 +384,7 @@ const ACTIONS = {
   jeux: () => ouvrir("jeux"),
   melanger: () => envoyer("melanger"),
   inviter: () => { ouvrir("inviter"); if (!E.joueurs.some(p => !E.salon.presents.includes(p.id))) $("#ajout-feuille input").focus(); },
+  ...ACTIONS_TOURNOI,
   entrer: () => { accueilVu = true; sessionStorage.setItem("accueilVu", "1"); pages(); salon(); },
   onglet: b => { onglet = b.dataset.id; pages(); if (onglet === "jouer") salon(); $(".defile").scrollTop = 0; },
   option: b => envoyer("option", { jeu: b.dataset.jeu, cle: b.dataset.cle, valeur: JSON.parse(b.dataset.v) }),
@@ -433,7 +439,7 @@ document.addEventListener("submit", async ev => {
   ev.preventDefault();
   const champ = ev.target.elements.nom;
   if (ev.target.classList.contains("ajout")) {
-    if (await envoyer("ajouter_joueur", { nom: champ.value })) { champ.value = ""; if (feuille) fermer(); }
+    if (await envoyer("ajouter_joueur", { nom: champ.value, tournoi: feuille?.x === "tournoi" })) { champ.value = ""; if (feuille) fermer(); }
   }
   else if (await envoyer("renommer_joueur", { id: feuille.x, nom: champ.value, dit: ev.target.elements.dit.value })) fermer();
 });
@@ -463,7 +469,7 @@ function recevoir(e) {
   const nouveaux = dernierEffet === null ? [] : e.effets.filter(x => x.n > dernierEffet);
   dernierEffet = Math.max(dernierEffet ?? 0, ...e.effets.map(x => x.n));
   if (sonIci && nouveaux.length) Sons.jouer(nouveaux, e.config);
-  if (e.partie) { onglet = "jouer"; accueilVu = true; }
+  if (e.partie) { onglet = enMatch() ? "tournoi" : "jouer"; accueilVu = true; }
   pages();
   e.partie ? partie() : salon();
   if (feuille && (feuille.nom === "menu") !== !!e.partie && ["menu", "jeux", "inviter"].includes(feuille.nom)) fermer();

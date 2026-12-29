@@ -11,6 +11,7 @@ import time
 from moteur import JEUX
 
 FICHIER = "parties.jsonl"
+TOURNOIS = "tournois.jsonl"
 SANS_GAGNANT = {"entrainement"}
 # Jeux où le score final se compare d'une partie à l'autre, à réglages égaux.
 RECORDS = {"shanghai": "tours", "moitie": "depart", "plushaut": "tours"}
@@ -54,24 +55,44 @@ class Historique:
                 self.parties[p["id"]] = p
             except (ValueError, KeyError, TypeError, IndexError, AttributeError):
                 print("Une partie illisible est ignorée dans les statistiques.")
+        self.chemin_tournois, self.tournois = dossier / TOURNOIS, {}
+        try:
+            lignes = self.chemin_tournois.read_text("utf-8").splitlines()
+        except (OSError, ValueError):
+            lignes = []
+        for l in filter(None, lignes):
+            try:
+                t = json.loads(l)
+                compter_tournois({}, [t])
+                self.tournois[t["id"]] = t
+            except (ValueError, KeyError, TypeError, AttributeError):
+                print("Un tournoi illisible est ignoré dans les statistiques.")
 
     def ajouter(self, partie):
         p = resumer(partie)
         if not p or p["id"] in self.parties:
             return
         self.parties[p["id"]] = p
+        self._noter(self.chemin, p)
+
+    def ajouter_tournoi(self, t):
+        self.tournois[t["id"]] = t
+        self._noter(self.chemin_tournois, t)
+
+    def _noter(self, chemin, d):
         try:
             # Le retour à la ligne est devant : une ligne coupée par une panne n'abîme pas la suivante.
-            with open(self.chemin, "a", encoding="utf-8") as f:
-                f.write("\n" + json.dumps(p, ensure_ascii=False, separators=(",", ":")))
+            with open(chemin, "a", encoding="utf-8") as f:
+                f.write("\n" + json.dumps(d, ensure_ascii=False, separators=(",", ":")))
         except OSError as err:
             print("Statistiques non enregistrées :", err)
 
     def effacer(self):
-        """Remise à zéro. L'ancien fichier est mis de côté, pas détruit."""
-        if self.chemin.exists():
-            os.replace(self.chemin, self.chemin.with_name(time.strftime("parties-avant-%Y%m%d-%H%M%S.jsonl")))
-        self.parties = {}
+        """Remise à zéro. Les anciens fichiers sont mis de côté, pas détruits."""
+        for c in (self.chemin, self.chemin_tournois):
+            if c.exists():
+                os.replace(c, c.with_name(time.strftime(f"{c.stem}-avant-%Y%m%d-%H%M%S.jsonl")))
+        self.parties, self.tournois = {}, {}
 
     def ancien_id(self, nom, pris):
         """Un prénom supprimé puis recréé retrouve ses statistiques."""
@@ -87,12 +108,22 @@ class Historique:
         p = resumer(en_cours) if en_cours and en_cours.moteur.statut == "fini" else None
         if p:
             l[p["id"]] = p
-        return calculer(l.values())
+        return compter_tournois(calculer(l.values()), self.tournois.values())
+
+
+def compter_tournois(stats, tournois):
+    for t in tournois:
+        for j in t["joueurs"]:
+            rang = j["rang"]
+            if j["id"] in stats:                      # qui n'a gagné que par forfait n'a pas encore de fiche
+                stats[j["id"]]["tournois"]["joues"] += 1
+                stats[j["id"]]["tournois"]["gagnes"] += rang == 1
+    return stats
 
 
 def _vide():
     return {"parties": 0, "aPlusieurs": 0, "victoires": 0, "flechettes": 0, "derniere": "",
-            "jeux": {}, "duels": {}, "courbe": [], "zones": {}, "triples": 0, "doublesTouches": 0,
+            "tournois": {"joues": 0, "gagnes": 0}, "jeux": {}, "duels": {}, "courbe": [], "zones": {}, "triples": 0, "doublesTouches": 0,
             "x01": {"parties": 0, "points": 0, "flechettes": 0, "meilleure": 0, "fin": 0, "essais": 0, "doubles": 0,
                     "paliers": {str(p): 0 for p in PALIERS}, "rapides": {}}}
 

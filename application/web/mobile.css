@@ -237,3 +237,35 @@ a.bouton{display:grid;place-items:center;min-height:52px;border-radius:16px;back
 .courbe circle{fill:#ff5a72;stroke:#19191d;stroke-width:2;opacity:0}
 .courbe .fin,.courbe circle.lue{opacity:1}
 .fil{stroke:var(--doux);stroke-width:1;opacity:0}.fil.lue{opacity:.6}
+
+/* Tournoi */
+#actions .entier{grid-column:1/-1}
+.aide-t{margin:10px 4px 16px;font-size:16px}
+.carte-t{width:100%;margin-bottom:4px}
+.carte-t .haut h2{font-size:min(28px,6.2vw)}
+.inscrits{justify-content:flex-start;gap:12px 2px}
+.inscrits .absent{opacity:.45}
+.inscrits .tete-joueur i{background:var(--vert);color:#0c1f14;box-shadow:0 0 0 3px var(--fond)}
+.sous-t{margin:-10px 0 14px}
+.affiche{text-align:center;gap:14px}
+.affiche p{display:flex;align-items:center;justify-content:center;gap:8px;color:#e2c9cd}
+.face{display:flex;align-items:center;justify-content:center;gap:4px}
+.duelliste{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.duelliste .rond{width:62px;height:62px;font-size:35px}
+.duelliste strong{max-width:100%;font-size:25px;line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}
+.contre{flex:none;font-size:15px;color:#e2c9cd}
+.rencontres{display:grid;gap:8px}
+.rencontre{display:flex;align-items:center;gap:8px;background:var(--feutre);border-radius:16px;padding:8px 12px;min-height:54px;border:1.5px solid transparent;flex-wrap:wrap}
+.rencontre.ici{border-color:var(--marque)}
+.rencontre small{flex:none;font-size:14px;color:var(--doux)}
+.cote-m{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}
+.cote-m>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cote-m .rond{width:30px;height:30px;font-size:17px}
+.gagne{font-weight:700}.gagne .rond{box-shadow:0 0 0 2px var(--feutre),0 0 0 4px var(--vert)}
+.perd{color:var(--doux)}.perd .rond{opacity:.45}
+.inconnu{color:var(--doux)}
+.exempt{background:none;border:1.5px dashed var(--feutre2)}
+.cl .place{width:26px;text-align:left}
+.pile-t{display:grid;gap:10px;margin:24px 0 12px}
+.pile-t button{display:flex;align-items:center;justify-content:center;gap:10px}
+@media (min-width:760px){.inscrits .tete-joueur i{left:calc(50% + 24px)}}

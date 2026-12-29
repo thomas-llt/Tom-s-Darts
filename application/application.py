@@ -11,9 +11,11 @@ from pathlib import Path
 
 import commentateur
 import leds
+import tournoi
 from cible import places
 from moteur import JEUX, Partie, catalogue, options_valides
 from statistiques import Historique
+from tournoi import FORMULES, SANS_TOURNOI, Tournoi
 from version import VERSION
 
 COULEURS = ["#ff8a3d", "#f2c63a", "#4aa3e0", "#c77dd6", "#5fc08a", "#f08ab0", "#9fb4c7", "#d9c7a0"]
@@ -68,6 +70,13 @@ class Application:
                 self.partie = Partie(**p)
             except Exception as err:
                 print("Partie précédente illisible, ignorée :", err)
+        self.tournoi = None
+        t = self._lire("tournoi.json")
+        if t:
+            try:
+                self.tournoi = Tournoi(**t)
+            except Exception as err:
+                print("Tournoi précédent illisible, ignoré :", err)
 
     # Fichiers -------------------------------------------------------------
     def _lire(self, nom):
@@ -87,11 +96,13 @@ class Application:
     def _sauver(self):
         self._ecrire("reglages.json", {"config": self.config, "joueurs": self.joueurs, "salon": self.salon})
         self._ecrire("partie.json", self.partie.sauver() if self.partie else None)
+        self._ecrire("tournoi.json", self.tournoi.sauver() if self.tournoi else None)
 
     # Diffusion ------------------------------------------------------------
     def vue(self):
         jeu = self.salon["jeu"]
-        nom = self.led_breve or leds.situation(self.partie)
+        sacre = not self.partie and self.tournoi and self.tournoi.fini
+        nom = self.led_breve or ("victoire" if sacre else leds.situation(self.partie))
         led = leds.etat(nom, self.config)
         if nom in leds.DUREES:
             led["n"] = self.num_led
@@ -100,8 +111,10 @@ class Application:
             "version": self.version, "app": VERSION, "maj": self.maj, "config": self.config, "adresses": self.adresses,
             "joueurs": self.joueurs, "regles": self.regles, "led": led,
             "salon": {**self.salon, "options": options_valides(jeu, self.salon["options"].get(jeu, {})),
+                      "tournoi": self._inscriptions(),
                       "toutes": {j: options_valides(j, self.salon["options"].get(j, {})) for j in JEUX}},
             "partie": self.partie.vue() if self.partie else None,
+            "tournoi": self.tournoi.vue(self.partie) if self.tournoi else None,
             "effets": self.effets, "voix": self.commentateur.etat if self.commentateur else None,
         }
 
@@ -225,7 +238,11 @@ class Application:
         ident = self.historique.ancien_id(nom, [j["id"] for j in self.joueurs]) or uuid.uuid4().hex[:8]
         j = {"id": ident, "nom": nom, "couleur": couleur}
         self.joueurs.append(j)
-        if len(self.salon["presents"]) < MAX_JOUEURS:
+        if d.get("tournoi"):               # inscrit depuis la page Tournoi
+            i = self._inscriptions()
+            if len(i["joueurs"]) < i["max"]:
+                self._inscrire(joueurs=i["joueurs"] + [j["id"]])
+        elif len(self.salon["presents"]) < MAX_JOUEURS:
             self.salon["presents"].append(j["id"])
 
     def do_renommer_joueur(self, d):
@@ -237,12 +254,16 @@ class Application:
         j.pop("dit", None)
         if dit and dit != nom:
             j["dit"] = dit
+        for x in self.tournoi.joueurs if self.tournoi else ():
+            if x["id"] == j["id"]:
+                x["nom"] = nom
 
     def do_ecouter_prenom(self, d):
         self.a_ecouter = self._joueur(d["id"])["id"]
         return self._ecoute()
 
     def do_supprimer_joueur(self, d):
+        self._inscrire(joueurs=[i for i in self._inscriptions()["joueurs"] if i != d["id"]])
         self.joueurs.remove(self._joueur(d["id"]))
         self.salon["presents"] = [i for i in self.salon["presents"] if i != d["id"]]
 
@@ -279,6 +300,8 @@ class Application:
         mini = JEUX[jeu].min_joueurs
         if len(js) < mini:
             raise Erreur("Ajoute au moins un joueur." if mini == 1 else f"Il faut au moins {mini} joueurs.")
+        if self.tournoi and self.tournoi.fini:
+            self.tournoi = None
         return self._lancer_partie(jeu, js, self.salon["options"].get(jeu, {}))
 
     def _lancer_partie(self, jeu, joueurs, options):
@@ -290,6 +313,8 @@ class Application:
         p = self._en_partie()
         if p.moteur.statut != "fini":
             raise Erreur("La partie n'est pas terminée.")
+        if self._match_en_cours() is not None:
+            raise Erreur("Pas de revanche pendant un tournoi.")
         self.historique.ajouter(p)
         return self._lancer_partie(p.jeu, p.joueurs[1:] + p.joueurs[:1], p.options)
 
@@ -305,9 +330,129 @@ class Application:
             raise Erreur("Impossible d'effacer les statistiques.")
 
     def do_quitter(self, d):
+        """Pendant un tournoi, un match abandonné reste à jouer ; un match gagné compte."""
+        k, effets = self._match_en_cours(), None
         if self.partie:
             self.historique.ajouter(self.partie)
+        if k is not None:
+            gagnants = self._gagnants_du_match()
+            if gagnants and (len(gagnants) == 1 or self.tournoi.nul_permis(k)):
+                effets = self._resultat(k, gagnants)
+            else:
+                self.tournoi.en_cours = None
         self.partie, self.regles = None, False
+        return effets
+
+    # Tournoi --------------------------------------------------------------
+    def _inscriptions(self):
+        """Le tournoi que l'on prépare. Au départ, ce sont les joueurs de la page Jouer."""
+        t = self.salon.get("tournoi") or {}
+        f = t.get("formule") if t.get("formule") in FORMULES else "elimination"
+        connus = {j["id"] for j in self.joueurs}
+        return {"formule": f, "joueurs": [i for i in t.get("joueurs", self.salon["presents"]) if i in connus],
+                "min": tournoi.MIN_JOUEURS, "max": tournoi.MAX_JOUEURS[f]}
+
+    def _inscrire(self, **k):
+        i = self._inscriptions()
+        self.salon["tournoi"] = {"formule": i["formule"], "joueurs": i["joueurs"], **k}
+
+    def _sans_tournoi(self):
+        self._au_salon()
+        if self.tournoi and not self.tournoi.fini:
+            raise Erreur("Un tournoi est en cours.")
+
+    def _en_tournoi(self):
+        self._au_salon()
+        if not self.tournoi or self.tournoi.fini:
+            raise Erreur("Aucun tournoi en cours.")
+        return self.tournoi
+
+    def _match_en_cours(self):
+        return self.tournoi.suit(self.partie) if self.tournoi else None
+
+    def _gagnants_du_match(self):
+        """Gagnants de la partie affichée, en rangs du tirage."""
+        rangs = {j["id"]: i for i, j in enumerate(self.tournoi.joueurs)}
+        return [rangs[self.partie.joueurs[g]["id"]] for g in self.partie.moteur.gagnants]
+
+    def _resultat(self, k, gagnants, forfait=False):
+        self.tournoi.enregistrer(k, gagnants, forfait)
+        if self.tournoi.fini:
+            self.historique.ajouter_tournoi(self.tournoi.resume())
+            return [{"son": "victoire", "dire": ""}]
+
+    def do_tournoi_formule(self, d):
+        self._sans_tournoi()
+        if d["formule"] not in FORMULES:
+            raise Erreur("Cette formule n'existe pas.")
+        self._inscrire(formule=d["formule"])
+
+    def do_tournoi_inscrire(self, d):
+        self._sans_tournoi()
+        ident, i = self._joueur(d["id"])["id"], self._inscriptions()
+        if ident in i["joueurs"]:
+            i["joueurs"].remove(ident)
+        elif len(i["joueurs"]) >= i["max"]:
+            raise Erreur(f"{i['max']} joueurs au maximum avec cette formule.")
+        else:
+            i["joueurs"].append(ident)
+        self._inscrire(joueurs=i["joueurs"])
+
+    def do_tournoi_creer(self, d):
+        self._sans_tournoi()
+        i, jeu = self._inscriptions(), self.salon["jeu"]
+        if jeu in SANS_TOURNOI:
+            raise Erreur("Ce jeu n'a pas de gagnant : choisis-en un autre.")
+        if len(i["joueurs"]) < i["min"]:
+            raise Erreur(f"Il faut au moins {i['min']} joueurs.")
+        if len(i["joueurs"]) > i["max"]:
+            raise Erreur(f"{i['max']} joueurs au maximum avec cette formule.")
+        self.tournoi = Tournoi.tirer(i["formule"], jeu, options_valides(jeu, self.salon["options"].get(jeu, {})),
+                                     [dict(self._joueur(x)) for x in i["joueurs"]])
+        return [{"son": "debut", "dire": ""}]
+
+    def do_tournoi_retirer(self, d):
+        """Refait le tirage au sort, tant que rien n'est joué."""
+        t = self._en_tournoi()
+        if t.resultats:
+            raise Erreur("Le tournoi a déjà commencé.")
+        self.tournoi = Tournoi.tirer(t.formule, t.jeu, t.options, t.joueurs)
+        return [{"son": "choix", "dire": ""}]
+
+    def do_tournoi_match(self, d):
+        t = self._en_tournoi()
+        k = t.prochain
+        js = [dict(t.joueurs[i]) for i in t.matchs[k]["joueurs"]]
+        random.shuffle(js)                 # qui commence est tiré au sort à chaque match
+        return self._lancer_match(k, js)
+
+    def _lancer_match(self, k, joueurs):
+        effets = self._lancer_partie(self.tournoi.jeu, joueurs, self.tournoi.options)
+        self.tournoi.en_cours = {"match": k, "partie": self.partie.id}
+        return effets
+
+    def do_tournoi_suite(self, d):
+        """Après la victoire : retour au tableau, ou nouvelle partie entre ex æquo s'il faut un gagnant."""
+        p, k = self._en_partie(), self._match_en_cours()
+        if k is None or p.moteur.statut != "fini":
+            raise Erreur("Le match n'est pas terminé.")
+        if len(p.moteur.gagnants) > 1 and not self.tournoi.nul_permis(k):
+            self.historique.ajouter(p)
+            js = [p.joueurs[i] for i in p.moteur.gagnants]
+            return self._lancer_match(k, js[1:] + js[:1])
+        return self.do_quitter(d)
+
+    def do_tournoi_forfait(self, d):
+        """Un joueur est parti : l'autre gagne le prochain match sans jouer."""
+        t = self._en_tournoi()
+        k, restants = t.prochain, [i for i in t.matchs[t.prochain]["joueurs"] if i != d["absent"]]
+        if d.get("match") != k or len(restants) != 1:
+            raise Erreur("Ce match n'est plus à jouer.")
+        return self._resultat(k, restants, forfait=True)
+
+    def do_tournoi_fermer(self, d):
+        self._au_salon()
+        self.tournoi = None
 
     def _depuis_case(self, d, sauf=None):
         """Saisie au tableau : la case est sûre, la position dans la case ne l'est pas."""
@@ -436,4 +581,5 @@ class Application:
 
 
 def donnees_fixes():
-    return {"version": VERSION, "jeux": catalogue(), "situations": {k: v[0] for k, v in leds.SITUATIONS.items()}}
+    return {"version": VERSION, "jeux": catalogue(), "situations": {k: v[0] for k, v in leds.SITUATIONS.items()},
+            "formules": FORMULES, "sansTournoi": sorted(SANS_TOURNOI)}

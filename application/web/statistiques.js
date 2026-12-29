@@ -38,6 +38,7 @@ function ficheStats(j, s) {
   const rapides = Object.entries(x.rapides).sort((a, b) => a[0] - b[0]);
   return tete
     + `<div class="tuiles">${tuile(s.victoires, s.victoires > 1 ? "victoires" : "victoire")}${tuile(part(s.victoires, s.aPlusieurs), "de parties gagnées")}${tuile(s.parties, s.parties > 1 ? "parties" : "partie")}</div>`
+    + (s.tournois.joues ? rang("Tournois gagnés", s.tournois.gagnes, `sur ${compte(s.tournois.joues, "tournoi")}`) : "")
     + (x.parties ? `<h2>301 / 501 : moyenne par volée</h2><div class="moyenne"><b class="chiffres">${virgule(x.moyenne)}</b><span class="doux">Meilleure partie : ${virgule(x.record)}</span></div>${courbe(s.courbe)}
       <h2>Records</h2>${rang("Meilleure volée", x.meilleure)}${rang("Plus grosse fin de partie", x.fin || "–")}${rapides.map(([d, n]) => rang(`${d} le plus rapide`, compte(n, "fléchette"))).join("")}
       <h2>Grosses volées</h2><div class="tuiles quatre">${[["60", "60 à 99"], ["100", "100 à 139"], ["140", "140 à 179"], ["180", "180"]].map(([p, nom]) => tuile(x.paliers[p], nom)).join("")}</div>
