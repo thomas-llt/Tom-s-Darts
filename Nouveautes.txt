@@ -5,9 +5,9 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
-bêta 0.14.1, 28 décembre 2026
+bêta 0.14.1, 29 décembre 2026
   - Commentateur : tous les nombres avec « dix », « cinq », « huit » ou « soixante »
-    ont été refaits et écoutés un par un.
+    ont été refaits. Restent 81 et 91, à améliorer.
   - Le S de Thomas ne s'entend plus. Si un autre prénom est mal dit, sa fiche
     permet de l'écrire comme il s'entend, puis de l'écouter.
 
