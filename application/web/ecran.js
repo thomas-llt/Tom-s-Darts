@@ -19,10 +19,12 @@ function accueil(e) {
     <div class="qr">${a ? `<img src="/qr.svg?${encodeURIComponent(a)}" alt="Code à scanner"><div><strong>Scanne pour prendre la main</strong><p>${esc(a.replace("http://", ""))}</p><p>ou ${esc(fixe.nomLocal)}</p><p class="doux">Téléphone ou tablette sur le même wifi${autres.length ? `. Sinon, essaie ${autres.slice(0, 2).map(x => esc(x.replace("http://", ""))).join(" ou ")}` : ""}</p></div>` : `<div><strong>Pas de réseau</strong><p class="doux">Connecte cet ordinateur au wifi pour utiliser le téléphone.</p></div>`}</div>`;
 }
 
-const ligne = (j, actif, detail) => `<div class="j ${actif ? "actif" : ""}" style="--c:${j.couleur}"><i class="rond chiffres">${initiale(j)}</i><div class="t"><span class="n">${esc(j.nom)}</span><span class="doux">${esc(detail)}</span></div><span class="chiffres">${esc(j.principal)}</span></div>`;
+// Parties gagnées à la suite entre ces joueurs : rien tant qu’on n’a pas gagné.
+const gains = j => j.victoires ? `<span class="gains" title="Parties gagnées">${COUPE}${j.victoires}</span>` : "";
+const ligne = (j, actif, detail) => `<div class="j ${actif ? "actif" : ""}" style="--c:${j.couleur}"><i class="rond chiffres">${initiale(j)}</i><div class="t"><span class="n">${esc(j.nom)}</span>${gains(j)}<span class="doux">${esc(detail)}</span></div><span class="chiffres">${esc(j.principal)}</span></div>`;
 
 function tableau(p) {
-  if (p.extra.cases) return `<table class="cricket" style="--r:${p.joueurs.length > 4 ? 4.5 : 6.2}"><tr><th></th>${p.extra.cases.map(c => `<th>${c === 25 ? "Bull" : c}</th>`).join("")}<th></th></tr>${p.joueurs.map((j, i) => `<tr class="${i === p.courant ? "actif" : ""}" style="--c:${j.couleur}"><td>${esc(j.nom)}</td>${p.extra.touches[i].map(t => `<td>${t ? `<svg viewBox="0 0 24 24">${MARQUES[t]}</svg>` : ""}</td>`).join("")}<td class="chiffres">${esc(j.principal)}</td></tr>`).join("")}</table>`;
+  if (p.extra.cases) return `<table class="cricket" style="--r:${p.joueurs.length > 4 ? 4.5 : 6.2}"><tr><th></th>${p.extra.cases.map(c => `<th>${c === 25 ? "Bull" : c}</th>`).join("")}<th></th></tr>${p.joueurs.map((j, i) => `<tr class="${i === p.courant ? "actif" : ""}" style="--c:${j.couleur}"><td><div><span>${esc(j.nom)}</span>${gains(j)}</div></td>${p.extra.touches[i].map(t => `<td>${t ? `<svg viewBox="0 0 24 24">${MARQUES[t]}</svg>` : ""}</td>`).join("")}<td class="chiffres">${esc(j.principal)}</td></tr>`).join("")}</table>`;
   return `<div class="joueurs ${p.joueurs.length > 3 ? "deux" : ""}">${p.joueurs.map((j, i) => ligne(j, i === p.courant, j.detail || (p.avecMoyenne && j.lancees ? `moy. ${fr(j.moyenne)}` : ""))).join("")}</div>`;
 }
 

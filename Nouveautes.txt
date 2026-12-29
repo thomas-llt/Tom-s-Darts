@@ -5,6 +5,12 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.17, 29 décembre 2026
+  - Parties gagnées : quand on enchaîne les parties, une petite coupe à côté
+    du prénom compte les victoires, sur le grand écran et le téléphone. Elle
+    repart à zéro si on change de joueurs ou de jeu, après six heures sans
+    jouer, ou depuis le menu de la partie.
+
 bêta 0.16, 29 décembre 2026
   - Tournoi : un nouvel onglet pour jouer à 3 ou plus, un match à la fois.
     Élimination directe jusqu'à 16 joueurs, ou tous contre tous jusqu'à 8.

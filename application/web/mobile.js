@@ -148,7 +148,7 @@ function partie() {
   poser($("#actions"), fini && enMatch() ? `<button class="lancer" data-a="suite"><span>${trait(E.tournoi.departage ? "jouer" : "trophee")}${E.tournoi.departage ? "Départager" : "Suite du tournoi"}</span></button><button class="entier" data-a="annuler">Annuler le dernier</button>`
     : fini ? `<button class="lancer" data-a="revanche"><span>${trait("jouer")}Revanche</span></button><button data-a="annuler">Annuler le dernier</button><button data-a="quitter">Changer de jeu</button>`
     : `${auTableau ? "" : `<button data-a="rate" ${p.statut !== "jeu" ? "disabled" : ""}>Raté</button>`}<button data-a="annuler" ${p.annulable ? "" : "disabled"}>Annuler</button><button class="lancer ${p.statut === "retrait" ? "" : "calme"}" data-a="suivant"><span>${suivant}</span></button>`);
-  poser($("#scores"), p.joueurs.map((x, i) => `<div class="sc ${i === p.courant ? "actif" : ""}" style="--c:${x.couleur}">${rond(x)}<span class="n">${esc(x.nom)}</span><span class="doux">${esc(x.detail)}</span><span class="chiffres">${esc(x.principal)}</span></div>`).join(""));
+  poser($("#scores"), p.joueurs.map((x, i) => `<div class="sc ${i === p.courant ? "actif" : ""}" style="--c:${x.couleur}">${rond(x)}<span class="n">${esc(x.nom)}</span>${x.victoires ? `<span class="gains" aria-label="Parties gagnées : ${x.victoires}">${trait("trophee")}${x.victoires}</span>` : ""}<span class="doux">${esc(x.detail)}</span><span class="chiffres">${esc(x.principal)}</span></div>`).join(""));
   $("#cible").hidden = auTableau; $("#tableau").hidden = !auTableau;
   poser($("#saisie"), [["tableau", "grille", "Tableau"], ["cible", "cible", "Cible"]].map(([v, t, nom]) => `<button data-a="saisie" data-v="${v}" class="${auTableau === (v === "tableau") ? "choisi" : ""}" aria-pressed="${auTableau === (v === "tableau")}">${trait(t)}${nom}</button>`).join(""));
   $("#actions").classList.toggle("court", auTableau && !fini);
@@ -332,7 +332,7 @@ function dessinerFeuille() {
   if (!feuille) return;
   const f = $("#feuille");
   $("#voile").hidden = false;
-  if (feuille.nom === "menu") poser(f, titre("Menu") + `<div class="pile"><button data-a="regles">Règles du jeu</button><button data-a="reglages">Réglages</button><button data-a="stats">Statistiques</button><button class="danger" data-a="abandon">${confirmer ? "Oui, abandonner cette partie" : enMatch() ? "Quitter ce match, à rejouer" : "Quitter la partie"}</button></div>`);
+  if (feuille.nom === "menu") poser(f, titre("Menu") + `<div class="pile"><button data-a="regles">Règles du jeu</button><button data-a="reglages">Réglages</button><button data-a="stats">Statistiques</button>${E.partie.joueurs.some(j => j.victoires) ? `<button data-a="victoires-zero">Remettre les victoires à zéro</button>` : ""}<button class="danger" data-a="abandon">${confirmer ? "Oui, abandonner cette partie" : enMatch() ? "Quitter ce match, à rejouer" : "Quitter la partie"}</button></div>`);
   if (feuille.nom === "regles") poser(f, titre("Règles : " + jeuDe(feuille.x).nom) + `<ol class="regles">${jeuDe(feuille.x).regles.map(r => `<li><strong class="chiffres">${esc(r.titre)}</strong>${esc(r.texte)}</li>`).join("")}</ol>`);
   if (feuille.nom === "joueur") {
     f._quoi = null;
@@ -415,6 +415,7 @@ const ACTIONS = {
   suivant: () => envoyer("suivant", { volee: E.partie.volee }),
   revanche: () => envoyer("revanche"),
   quitter: () => envoyer("quitter"),
+  "victoires-zero": () => { fermer(); envoyer("victoires_zero"); },
   corriger: b => { multi = 1; partie(); const i = +b.dataset.i, f = E.partie.flechettes[i]; correction = { i, volee: E.partie.volee, pos: { x: f.x, y: f.y } }; ouvrir("corriger"); },
   valider: async () => { const { i, volee, pos } = correction; if (await envoyer("corriger", { rang: i, volee, ...pos, hors: horsCible(pos) })) fermer(); },
   bascule: b => envoyer("config", { cle: b.dataset.cle, valeur: !E.config[b.dataset.cle] }),
