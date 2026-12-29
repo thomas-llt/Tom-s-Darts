@@ -122,3 +122,77 @@ body.lueur{background:radial-gradient(120% 75% at 50% -12%,#4a0d18 0,#260b11 45%
 .lancers>.total::before{background:var(--craie)}
 .j{border-radius:calc(1.8*var(--u))}
 #plein,#maj,#alerte{border-radius:16px}#maj button{border-radius:12px}
+
+/* Tournoi, entre deux matchs */
+#tournoi{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(3*var(--u)) calc(5*var(--u)) 72px}
+#tournoi header{display:flex;align-items:baseline;gap:calc(3*var(--u));padding-left:calc(15*var(--u));min-height:calc(14.5*var(--u));align-items:center}
+#tournoi h1{font-size:calc(9*var(--u));line-height:1;text-transform:uppercase}
+#tournoi header p{font-size:calc(3.6*var(--u))}
+#tournoi h2{font:900 calc(3.6*var(--u))/1.1 Chiffres;text-transform:uppercase;color:var(--doux);margin-bottom:calc(1.2*var(--u))}
+#tournoi h2 small{font:400 calc(2.4*var(--u)) Texte;text-transform:none;margin-left:.8em}
+.arbre{flex:1;min-height:0;display:flex;justify-content:center;gap:calc(5*var(--u))}
+.arbre section{flex:1;min-width:0;max-width:calc(46*var(--u));display:flex;flex-direction:column}
+.arbre h2{text-align:center}
+.colonne-t{flex:1;min-height:0;display:flex;flex-direction:column}
+.place-t{flex:1;min-height:0;display:flex;align-items:center;position:relative}
+.place-t .m-t{width:100%}
+/* Traits qui relient deux matchs au suivant */
+section:not(:last-child)>.colonne-t>.place-t::after{content:"";position:absolute;left:100%;width:calc(2.5*var(--u));border:0 solid #6d6b75;border-right-width:calc(.3*var(--u))}
+section:not(:last-child)>.colonne-t>.place-t:nth-child(odd)::after{top:50%;bottom:0;border-top-width:calc(.3*var(--u))}
+section:not(:last-child)>.colonne-t>.place-t:nth-child(even)::after{top:0;bottom:50%;border-bottom-width:calc(.3*var(--u))}
+section:not(:first-child)>.colonne-t>.place-t::before{content:"";position:absolute;right:100%;top:50%;width:calc(2.5*var(--u));border-top:calc(.3*var(--u)) solid #6d6b75}
+.m-t{--e:3.4;background:var(--feutre);border-radius:calc(1.2*var(--u));border:calc(.35*var(--u)) solid transparent;overflow:hidden;font-size:calc(var(--e)*var(--u))}
+.m-t>div{display:flex;align-items:center;gap:.4em;height:1.65em;padding:0 .5em;min-width:0}
+.m-t>div+div{border-top:1px solid #ffffff1f}
+.m-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-t .rond{font-size:.72em}
+.n4{gap:calc(4*var(--u))}
+/* À 16, les huitièmes tiennent sur une ligne chacun */
+@media (min-aspect-ratio:1/1){
+  .n4 section{max-width:none}.n4 .m-t{--e:2.9}
+  .n4 section:first-child{flex:1.9}
+  .n4 section:first-child .m-t{display:flex}
+  .n4 section:first-child .m-t>div{flex:1 1 0}
+  .n4 section:first-child .m-t>div+div{border-top:0;border-left:1px solid #ffffff1f}
+}
+.m-t.ici{border-color:var(--marque);background:linear-gradient(170deg,#5a1220,#2c0d14)}
+.m-t.exempt{background:none;border:calc(.25*var(--u)) dashed var(--feutre2)}
+.gagne-t{font-weight:700}
+.gagne-t::after{content:"✓";margin-left:auto;color:#6fe39d}
+.perd{color:var(--doux)}.perd .rond{opacity:.45}
+.bandeau{flex:none;display:flex;align-items:center;gap:calc(4*var(--u));margin-top:calc(2.5*var(--u));min-height:calc(15*var(--u));padding:calc(1.5*var(--u)) calc(4*var(--u));border-radius:calc(2.4*var(--u));background:var(--marque)}
+.bandeau p{flex:none;font-size:calc(3.6*var(--u));font-weight:700;line-height:1.2}
+.bandeau small{display:block;font-size:calc(2.8*var(--u));font-weight:400}
+.face-t{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:calc(3*var(--u))}
+.qui-t{display:flex;align-items:center;gap:.25em;min-width:0;font-size:calc(8*var(--u))}
+.qui-t b{text-transform:uppercase;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qui-t .rond{font-size:.62em;box-shadow:0 0 0 calc(.4*var(--u)) #12121555}
+.trois .qui-t{font-size:calc(5*var(--u))}
+.contre{font-size:calc(3.4*var(--u))}
+.sacre{background:var(--vert);color:#0c1f14;justify-content:center}
+.sacre .face-t{flex:0 1 auto}
+.coupe{flex:none;width:calc(10*var(--u));height:calc(10*var(--u));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.poule{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:calc(6*var(--u));align-items:start}
+.poule table{width:100%;border-collapse:separate;border-spacing:0 calc(.7*var(--u));font-size:calc(3.5*var(--u))}
+.poule th{font-size:calc(2.5*var(--u));font-weight:400;color:var(--doux);padding:0 calc(1*var(--u))}
+.poule td{background:var(--feutre);height:calc(5.5*var(--u));text-align:center;padding:0}
+.poule td:first-child{width:calc(6*var(--u));font-size:calc(4.4*var(--u));border-radius:calc(1.2*var(--u)) 0 0 calc(1.2*var(--u))}
+.poule td:last-child{font-size:calc(4.8*var(--u));border-radius:0 calc(1.2*var(--u)) calc(1.2*var(--u)) 0}
+.poule td div{display:flex;align-items:center;gap:.5em}
+.poule td .rond{font-size:.85em}
+.tete-t td{background:linear-gradient(#5a1220,#3d0f19)}
+.liste-t{display:grid;gap:calc(.6*var(--u));margin-bottom:calc(2.4*var(--u))}
+.liste-t .m-t{--e:2.7;display:flex}
+.liste-t .m-t>div{flex:1 1 0;height:1.75em}
+.liste-t .m-t>div+div{border-top:0;border-left:1px solid #ffffff1f}
+/* Tournoi, pendant un match */
+.ensuite{margin-top:calc(2*var(--u));font-size:calc(3.2*var(--u))}
+@media (max-aspect-ratio:1/1){
+  #tournoi{padding-bottom:84px}
+  .arbre{gap:calc(2.4*var(--u))}
+  section>.colonne-t>.place-t::before,section>.colonne-t>.place-t::after{width:calc(1.2*var(--u))!important}
+  .m-t{--e:3}.n4 .m-t{--e:2.3}
+  .poule{grid-template-columns:1fr;align-content:start}
+  .face-t{width:100%}.qui-t{font-size:calc(6.6*var(--u))}
+  .bandeau{flex-direction:column;gap:calc(1*var(--u));text-align:center}
+}

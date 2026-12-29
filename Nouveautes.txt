@@ -5,6 +5,12 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.16, 29 décembre 2026
+  - Tournoi : un nouvel onglet pour jouer à 3 ou plus, un match à la fois.
+    Élimination directe jusqu'à 16 joueurs, ou tous contre tous jusqu'à 8.
+  - Le grand écran montre le tableau ou le classement, et annonce le prochain
+    match. Les tournois gagnés s'ajoutent aux statistiques.
+
 bêta 0.15, 29 décembre 2026
   - Le commentateur lâche de temps en temps une petite phrase : beau score,
     petits scores à la suite, trois fléchettes à côté. Elles restent rares et
