@@ -23,6 +23,7 @@ python outils/construire.py            # fabrique l'installateur (il faut NSIS)
 | `application/statistiques.py` | Parties terminées, gardées dans `parties.jsonl` avec toutes leurs fléchettes, et calcul des statistiques |
 | `application/tournoi.py` | Tournois : tirage, tableau, classement et prochain match, déduits des résultats |
 | `application/web/` | Écran de partie (`ecran.*`) et télécommande (`mobile.*`) |
+| `application/web/animations/` | Images des animations de triple et de victoire, calculées en 3D par `outils/images_animations.py` |
 | `application/commentateur.py` | Voix du commentateur : prénoms fabriqués sur l'ordinateur, nombres dans `web/voix/` (faits et relus par `outils/voix.py`) |
 | `application/leds.py` | Bandeau LED : ajouter une sortie à `SORTIES` |
 

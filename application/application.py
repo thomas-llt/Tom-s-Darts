@@ -23,7 +23,7 @@ COULEURS = ["#ff8a3d", "#f2c63a", "#4aa3e0", "#c77dd6", "#5fc08a", "#f08ab0", "#
 ANCIENNES_COULEURS = {"#e8503a": "#ff8a3d", "#e58b3c": "#d9c7a0", "#f2b632": "#f2c63a"}
 MAX_JOUEURS = 8
 PAUSE_SERIE = 6 * 3600       # après six heures sans jouer, le compteur de victoires repart à zéro
-CONFIG = {"sons": True, "voix": True, "humour": True, "volume": 70, "passage": 0, "halo": True, "duel": True, "luminosite": 80,
+CONFIG = {"sons": True, "voix": True, "humour": True, "volume": 70, "passage": 0, "halo": True, "duel": True, "animations": True, "luminosite": 80,
           "leds": {k: v[2] for k, v in leds.SITUATIONS.items()}}
 
 
@@ -566,7 +566,7 @@ class Application:
 
     def do_config(self, d):
         cle, v = d["cle"], d["valeur"]
-        if cle in ("sons", "voix", "humour", "halo", "duel"):
+        if cle in ("sons", "voix", "humour", "halo", "duel", "animations"):
             self.config[cle] = bool(v)
         elif cle in ("volume", "luminosite"):
             self.config[cle] = max(0, min(100, int(v)))

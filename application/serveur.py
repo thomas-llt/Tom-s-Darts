@@ -27,7 +27,7 @@ from version import VERSION  # noqa: E402
 
 WEB = ICI / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
-         ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".mp3": "audio/mpeg", ".svg": "image/svg+xml",
+         ".js": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".webp": "image/webp", ".mp3": "audio/mpeg", ".svg": "image/svg+xml",
          ".webmanifest": "application/manifest+json"}
 SANS_CONSOLE = sys.stdout is None      # lancée par le raccourci, avec pythonw
 PAGES = {"/": "mobile.html", "/ecran": "ecran.html"}
@@ -93,7 +93,9 @@ class Requete(BaseHTTPRequestHandler):
             return self._repondre(200, c.read_bytes(), "audio/wav", "max-age=31536000") if c else self._repondre(404, b"", "text/plain")
         f = (WEB / PAGES.get(chemin, chemin.lstrip("/"))).resolve()
         if WEB in f.parents and f.is_file() and f.suffix in TYPES:
-            return self._repondre(200, f.read_bytes(), TYPES[f.suffix])
+            # Les images des animations ne changent pas : les garder évite un retard au moment du triple.
+            garder = "max-age=86400" if f.suffix == ".webp" else "no-cache"
+            return self._repondre(200, f.read_bytes(), TYPES[f.suffix], garder)
         self._repondre(404, "Page introuvable".encode(), "text/plain; charset=utf-8")
 
     def _flux(self):

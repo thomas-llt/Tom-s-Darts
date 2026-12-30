@@ -78,6 +78,7 @@ function afficher(e) {
   const nouveaux = dernierEffet === null ? [] : e.effets.filter(x => x.n > dernierEffet);
   dernierEffet = Math.max(dernierEffet ?? 0, ...e.effets.map(x => x.n));
   if (nouveaux.length) Sons.jouer(nouveaux, e.config);
+  Animations.suivre(nouveaux, e);
   alerte();
 }
 

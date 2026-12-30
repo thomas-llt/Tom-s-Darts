@@ -273,3 +273,19 @@ section:not(:first-child)>.colonne-t>.place-t::before{content:"";position:absolu
   .cricket-duel .camp .lancers{margin:calc(1*var(--u)) 0 0}
   #marques svg{width:calc(6.6*var(--u));height:calc(6.6*var(--u))}
 }
+
+/* Animations : gros plan sur un triple, fête de la victoire (ecran-animations.js) */
+#fete{position:fixed;inset:0;z-index:4;overflow:hidden;background:#0c0406}
+#fete.victoire{background:none}
+#fete .scene,#fete canvas,#fete .ombre{position:absolute;inset:0;width:100%;height:100%}
+#fete canvas{z-index:1}
+#fete .plan{position:absolute;will-change:transform}
+#fete .plan img{position:absolute;inset:0;width:100%;height:100%}
+#fete .titre{position:absolute;left:0;right:0;text-align:center;line-height:1;white-space:nowrap;text-transform:uppercase;will-change:transform}
+#fete.triple::after,#fete .ombre{content:"";position:absolute;inset:0;background:linear-gradient(transparent 58%,#0c0406d9 90%)}
+#fete.triple .titre{bottom:calc(5*var(--u));z-index:1;font-size:calc(21*var(--u));color:#fff8e6;text-shadow:0 0 calc(1.2*var(--u)) #ffb000,0 0 calc(5*var(--u)) #ff7a00,0 calc(.5*var(--u)) calc(1*var(--u)) #000}
+#fete.victoire .titre{bottom:calc(11*var(--u));font-size:min(calc(20*var(--u)),calc(205vw/var(--n)));color:var(--craie);text-shadow:0 calc(.6*var(--u)) calc(2.4*var(--u)) #000}
+#fete .sous-titre{position:absolute;left:4vw;right:4vw;bottom:calc(4.5*var(--u));text-align:center;font-size:calc(3.8*var(--u));font-weight:700;text-shadow:0 0 calc(1*var(--u)) #000}
+#fete .bandes{position:absolute;top:0;bottom:0;display:flex;clip-path:polygon(42vh 0,100% 0,calc(100% - 42vh) 100%,0 100%);will-change:transform}
+#fete .bandes i{flex:1;transform:skewX(-22.8deg) scaleX(1.02)}
+#fete .bandes i:nth-child(1){background:#8f0d22;margin-left:-10vw}#fete .bandes i:nth-child(2){background:var(--or)}#fete .bandes i:nth-child(3){background:var(--marque);margin-right:-10vw}
