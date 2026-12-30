@@ -62,6 +62,7 @@ function afficher(e) {
   document.body.classList.toggle("lueur", !p);
   d.className = !p ? "accueil" : p.statut === "fini" ? "victoire" : "";
   poser(d, !p ? accueil(e) : p.statut === "fini" ? victoire(p) : partie(p));
+  afficherDuel(e);
   cible.placer(p ? p.flechettes : []);
   cible.viser(p ? p.cibles : []);
   cible.led(e.led, e.config.halo);

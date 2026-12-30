@@ -56,6 +56,19 @@ class Regles(unittest.TestCase):
     def test_301_entree_double(self):
         self.assertEqual(jouer(Partie("x01", joueurs(1), {"entree": "double"}), (20, 3), (20, 2), (5, 1)).reste, [256])
 
+    def test_face_a_face(self):
+        """Ce que montrent les panneaux du grand écran."""
+        p = Partie("x01", joueurs(2), {"depart": 170, "sortie": "double"})
+        jouer(p, (20, 3), (5, 2), (15, 1), ">", (20, 3))
+        a, b = p.vue()["joueurs"]
+        self.assertEqual((a["doubles"], a["triples"], a["progres"]), (1, 1, 0.5))
+        self.assertEqual((b["doubles"], b["triples"]), (0, 1))
+        p.annuler()
+        self.assertEqual(p.vue()["joueurs"][1]["triples"], 0)
+        for jeu in JEUX:
+            for j in Partie(jeu, joueurs(2), {}).vue()["joueurs"]:
+                self.assertTrue(j["progres"] is None or 0 <= j["progres"] <= 1)
+
     def test_301_volees_max(self):
         p = Partie("x01", joueurs(2), {"tours": 10})
         self.assertEqual(jouer(p, ">", (20, 1), ">", *[">"] * 18).gagnants, [1])

@@ -69,6 +69,7 @@ class Jeu:
     def tours_max(self): return INFINI
     def classement_final(self): return []
     def extra(self): return {}
+    def progres(self, i): return None       # de 0 à 1, pour la barre du face-à-face
 
     # Déroulement
     def effet(self, son, dire="", voix=()):
@@ -198,6 +199,10 @@ class Jeu:
             pts += self.total_volee          # volée en cours, pas encore ajoutée
         return round(pts * 3 / self.lancees[i], 1) if self.lancees[i] else 0
 
+    def nombre_de(self, i, m):
+        """Doubles (m = 2) ou triples (m = 3) touchés par ce joueur."""
+        return sum(d["t"].m == m and not d["ignoree"] for k, volee, _ in self.volees() if k == i for d in volee)
+
     def vue(self):
         tm = self.tours_max()
         return {
@@ -213,7 +218,8 @@ class Jeu:
             "joueurs": [{"id": j["id"], "nom": j["nom"], "couleur": j["couleur"],
                          "principal": self.principal(i), "detail": self.detail(i),
                          "moyenne": self.moyenne(i), "meilleure": self.meilleure[i],
-                         "lancees": self.lancees[i]}
+                         "lancees": self.lancees[i], "progres": self.progres(i),
+                         "doubles": self.nombre_de(i, 2), "triples": self.nombre_de(i, 3)}
                         for i, j in enumerate(self.joueurs)],
             "extra": self.extra(),
         }
@@ -349,6 +355,7 @@ class X01(Jeu):
 
     def principal(self, i): return self.reste[i]
     def unite(self): return "points restants"
+    def progres(self, i): return 1 - self.reste[i] / self.opt["depart"]
     def detail(self, i): return "" if self.entre[i] else "Attend un double"
     def tours_max(self): return self.opt["tours"]
     def classement_final(self): return self.meilleurs(self.reste, mini=True)
@@ -487,6 +494,7 @@ class Horloge(Jeu):
     def consigne(self): return f"Vise le {self.nom_vise(self.courant)}"
     def principal(self, i): return self.nom_vise(i)
     def unite(self): return "numéro à viser"
+    def progres(self, i): return min(1, (self.vise[i] - 1) / (21 if self.opt["bull"] == "oui" else 20))
 
     def cibles(self):
         v = self.vise[self.courant]
@@ -573,6 +581,7 @@ class Killer(Jeu):
 
     def principal(self, i): return self.vies[i]
     def unite(self): return "vies"
+    def progres(self, i): return self.vies[i] / self.opt["vies"]
 
     def detail(self, i):
         etat = "Éliminé" if not self.vies[i] else "Killer" if self.killer[i] else ""
