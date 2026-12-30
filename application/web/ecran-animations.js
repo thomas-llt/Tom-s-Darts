@@ -100,6 +100,14 @@ const Animations = (() => {
     });
   }
 
+  // Les gros triples toujours. Les petits seulement pour encourager un joueur qui marque peu :
+  // moins de 30 points par volée avant ce lancer, après au moins deux volées.
+  function merite(n, p) {
+    if (n >= 15) return true;
+    const j = p.joueurs[p.courant], avant = j.lancees - 1;
+    return p.avecMoyenne && avant >= 6 && (j.moyenne * j.lancees - 9 * n) / avant < 30;
+  }
+
   function sousTitre(p) {
     const g = p.gagnants.map(i => p.joueurs[i]), f = p.flechettes.at(-1), mots = [];
     if (g.length > 1) mots.push(g.map(j => j.nom).join(" et "));
@@ -158,7 +166,7 @@ const Animations = (() => {
       if (!p || !sons.length) return;
       const f = p.flechettes.at(-1);
       if (sons.includes("victoire") && p.statut === "fini" && p.gagnants.length) victoire(p);
-      else if (sons.includes("triple") && f?.m === 3 && !f.ignoree && !p.depasse) triple(f.code.slice(1));
+      else if (sons.includes("triple") && f?.m === 3 && !f.ignoree && !p.depasse && merite(+f.code.slice(1), p)) triple(f.code.slice(1));
       else arreter();
     },
   };
