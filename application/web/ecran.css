@@ -207,3 +207,85 @@ section:not(:first-child)>.colonne-t>.place-t::before{content:"";position:absolu
   .face-t{width:100%}.qui-t{font-size:calc(6.6*var(--u))}
   .bandeau{flex-direction:column;gap:calc(1*var(--u));text-align:center}
 }
+
+/* Face-à-face : deux joueurs, un panneau de chaque côté de la cible */
+.duel main{grid-template:calc(12*var(--u)) minmax(0,1fr) calc(15*var(--u))/minmax(0,1fr) calc(78*var(--u)) minmax(0,1fr);grid-template-areas:"a h b" "a cible b" "a bas b";padding:calc(4*var(--u))}
+.duel .gauche{grid-area:cible}
+#haut{grid-area:h;align-self:start;display:flex;justify-content:center;align-items:baseline;gap:calc(2*var(--u));white-space:nowrap;font-size:calc(3.2*var(--u))}
+#haut .chiffres{font-size:calc(6*var(--u));line-height:1;text-transform:uppercase}
+#bas{grid-area:bas;align-self:end;text-align:center;min-width:0}
+#bas .info{justify-content:center;font-size:calc(3.6*var(--u));min-height:calc(8*var(--u))}
+#bas .ensuite{margin-top:calc(1*var(--u))}
+.bulle{background:var(--craie);color:var(--fond);font-weight:700;padding:.3em 1em;border-radius:9em;white-space:nowrap}
+.bulle.vert{background:var(--vert);color:#0c1f14}.bulle.rouge{background:var(--rouge);color:#121215}
+#camp-0{grid-area:a}#camp-1{grid-area:b}
+.camp{align-self:center;justify-self:center;width:100%;max-width:calc(56*var(--u));height:100%;max-height:calc(100*var(--u));min-width:0;display:flex;flex-direction:column;padding:calc(3*var(--u));border-radius:calc(3*var(--u));border:calc(.5*var(--u)) solid var(--feutre2);background:var(--feutre)}
+.camp.joue{border-color:var(--c);background:#33333b;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 48%,#121215),color-mix(in srgb,var(--c) 16%,#121215));box-shadow:0 0 calc(4*var(--u)) color-mix(in srgb,var(--c) 35%,transparent)}
+.camp.gagnant{border-color:var(--vert);background:linear-gradient(170deg,#1f7447,#0f2a1b)}
+.camp .nom{flex:none;font-size:calc(7*var(--u));gap:.25em}
+.camp .nom.long{font-size:calc(5*var(--u));min-height:calc(7*var(--u))}
+.camp .nom>span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.camp .gains{margin-left:auto;font:700 calc(3.4*var(--u)) Texte;color:inherit}
+.camp .score{margin:auto 0 0;text-align:center;font-size:calc(25*var(--u));line-height:.9}
+.camp .score.long{font-size:calc(20*var(--u))}.camp .score.tres-long{font-size:calc(17*var(--u))}
+.camp .sous{text-align:center;font-size:calc(3*var(--u));min-height:1.4em;margin-bottom:auto}
+.camp .sous strong{font-size:calc(4.4*var(--u));line-height:1}
+.barre{height:calc(1.6*var(--u));border-radius:1em;background:#ffffff2e;overflow:hidden}
+.barre i{display:block;height:100%;border-radius:1em;background:var(--craie);transition:width .3s}
+.camp .lancers{gap:calc(1.2*var(--u));padding:0 calc(.6*var(--u));min-height:calc(8.5*var(--u));margin:calc(2.4*var(--u)) 0}
+.camp .trois-cases{grid-template-columns:repeat(3,1fr)}
+.camp .lancers>div{height:calc(8.5*var(--u));font-size:calc(5*var(--u))}
+.camp.joue .lancers>div:not(.total,.m2,.m3,.vide)::before{background:#ffffff2e}
+.camp .lancers>.vide::before{border-color:#ffffff66}
+.camp dl{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(1*var(--u));text-align:center;align-items:end}
+.camp dt{font-size:calc(2.4*var(--u));line-height:1.1}
+.camp dd{font-size:calc(6*var(--u));line-height:1.15}
+.camp:not(.joue,.gagnant) :is(dt,.sous){color:var(--doux)}
+/* En bas à gauche se trouve maintenant un joueur : le bouton passe au centre, seulement quand la souris bouge. */
+.duel #plein{left:50%;bottom:8px;transform:translateX(-50%)}
+.duel.calme #plein:not(:focus-visible){opacity:0;pointer-events:none}
+.duel #alerte{left:50%;top:8px;bottom:auto;transform:translateX(-50%);white-space:nowrap}
+.duel #cible{width:calc(64*var(--u))}
+#haut,#bas{position:relative;z-index:1}
+/* Cricket à deux : la cible, puis les numéros au centre des marques, puis les deux scores */
+.cricket-duel main{grid-template-columns:calc(76*var(--u)) minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"h m a" "cible m a" "bas m a";column-gap:calc(2.5*var(--u))}
+#marques{grid-area:m;height:100%;max-height:calc(100*var(--u));min-width:0;padding:calc(1.5*var(--u)) calc(2*var(--u));border-radius:calc(3*var(--u));background:var(--feutre)}
+#marques table{width:100%;height:100%;table-layout:fixed;border-collapse:collapse;text-align:center}
+#marques th,#marques td{padding:0;border-bottom:1px solid #ffffff1f}
+#marques tr:last-child td{border-bottom:0}
+#marques td.chiffres{font-size:calc(7.5*var(--u));line-height:1}
+#marques th{font-size:calc(4.2*var(--u))}
+#marques .joue{background:color-mix(in srgb,var(--c) 14%,transparent)}
+#marques svg{display:block;margin:auto;width:calc(8*var(--u));height:calc(8*var(--u));stroke:var(--c);stroke-width:2.8;fill:none;stroke-linecap:round}
+#marques .morte{opacity:.35}
+.cricket-duel .camp{grid-area:a;max-width:none;height:calc(50% - 1.25*var(--u));align-self:start}
+.cricket-duel .camp .score{font-size:calc(17*var(--u))}
+.cricket-duel .camp .lancers{margin:calc(1.6*var(--u)) 0 0}
+.cricket-duel #camp-1{grid-area:a;align-self:end}
+/* Tablette posée debout : la cible au-dessus, les deux joueurs côte à côte en dessous. */
+@media (max-aspect-ratio:1/1){
+  .duel main{grid-template:auto minmax(0,1fr) auto calc(76*var(--u))/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"h h" "cible cible" "bas bas" "a b";gap:calc(2*var(--u))}
+  .duel .gauche{align-self:center}
+  .duel #cible{width:min(calc(64*var(--u)),76vw)}
+  .cricket-duel main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"h h" "cible cible" "bas bas" "m a"}
+  .cricket-duel .camp{padding:calc(1.6*var(--u)) calc(3*var(--u))}
+  .cricket-duel .camp .score{font-size:calc(12*var(--u))}
+  .cricket-duel .camp .lancers{margin:calc(1*var(--u)) 0 0}
+  #marques svg{width:calc(6.6*var(--u));height:calc(6.6*var(--u))}
+}
+
+/* Animations : gros plan sur un triple, fête de la victoire (ecran-animations.js) */
+#fete{position:fixed;inset:0;z-index:4;overflow:hidden;background:#0c0406}
+#fete.victoire{background:none}
+#fete .scene,#fete canvas,#fete .ombre{position:absolute;inset:0;width:100%;height:100%}
+#fete canvas{z-index:1}
+#fete .plan{position:absolute;will-change:transform}
+#fete .plan img{position:absolute;inset:0;width:100%;height:100%}
+#fete .titre{position:absolute;left:0;right:0;text-align:center;line-height:1;white-space:nowrap;text-transform:uppercase;will-change:transform}
+#fete.triple::after,#fete .ombre{content:"";position:absolute;inset:0;background:linear-gradient(transparent 58%,#0c0406d9 90%)}
+#fete.triple .titre{bottom:calc(5*var(--u));z-index:1;font-size:calc(21*var(--u));color:#fff8e6;text-shadow:0 0 calc(1.2*var(--u)) #ffb000,0 0 calc(5*var(--u)) #ff7a00,0 calc(.5*var(--u)) calc(1*var(--u)) #000}
+#fete.victoire .titre{bottom:calc(11*var(--u));font-size:min(calc(20*var(--u)),calc(205vw/var(--n)));color:var(--craie);text-shadow:0 calc(.6*var(--u)) calc(2.4*var(--u)) #000}
+#fete .sous-titre{position:absolute;left:4vw;right:4vw;bottom:calc(4.5*var(--u));text-align:center;font-size:calc(3.8*var(--u));font-weight:700;text-shadow:0 0 calc(1*var(--u)) #000}
+#fete .bandes{position:absolute;top:0;bottom:0;display:flex;clip-path:polygon(42vh 0,100% 0,calc(100% - 42vh) 100%,0 100%);will-change:transform}
+#fete .bandes i{flex:1;transform:skewX(-22.8deg) scaleX(1.02)}
+#fete .bandes i:nth-child(1){background:#8f0d22;margin-left:-10vw}#fete .bandes i:nth-child(2){background:var(--or)}#fete .bandes i:nth-child(3){background:var(--marque);margin-right:-10vw}

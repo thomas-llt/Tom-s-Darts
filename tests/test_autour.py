@@ -33,6 +33,19 @@ def version(n, **k):
             "assets": [{"name": "a.exe", "browser_download_url": "http://x/a.exe", "digest": "sha256:ab"}], **k}
 
 
+class Animations(unittest.TestCase):
+    def test_une_image_par_triple(self):
+        noms = {f.name for f in (RACINE / "application/web/animations").iterdir()}
+        self.assertEqual(noms, {f"triple-{n}.webp" for n in range(1, 21)} | {"flechette.webp", "victoire.webp"})
+
+    def test_reglage(self):
+        with tempfile.TemporaryDirectory() as t:
+            a = Application(t)
+            self.assertTrue(a.vue()["config"]["animations"])
+            a.action({"action": "config", "cle": "animations", "valeur": False})
+            self.assertFalse(Application(t).vue()["config"]["animations"])
+
+
 class Donnees(unittest.TestCase):
     def test_reprise(self):
         with tempfile.TemporaryDirectory() as t:

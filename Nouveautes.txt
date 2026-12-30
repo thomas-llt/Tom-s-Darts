@@ -5,6 +5,25 @@ Règle des numéros
   bêta 0.x.y  correction sans nouveauté
   1.0         première vraie version, quand Thomas la valide
 
+bêta 0.19, 30 décembre 2026
+  - Triple : gros plan sur la cible, la fléchette se plante dans une gerbe
+    d'étincelles et le grand écran annonce « Triple 20 ! ».
+    De 15 à 20 à chaque fois ; les plus petits seulement pour encourager un
+    joueur à moins de 30 points de moyenne par volée.
+  - Victoire : des bandes de couleur, puis le nom du gagnant en très grand sous
+    une pluie de confettis. Les scores reviennent après sept secondes, ou tout
+    de suite si on touche l'écran.
+  - Une fléchette lancée pendant l'animation la coupe. Pour s'en passer :
+    Réglages, Affichage.
+
+bêta 0.18, 30 décembre 2026
+  - Face-à-face : à deux joueurs, le grand écran met la cible au centre et un
+    panneau de chaque côté, avec le score, la volée, la moyenne, la meilleure
+    volée et les triples. Le joueur dont c'est le tour s'allume à sa couleur.
+  - Cricket à deux : les numéros en colonne, les marques de chacun de part et
+    d'autre, et les deux scores en grand à droite.
+  - L'ancien affichage reste disponible dans Réglages, Affichage.
+
 bêta 0.17, 29 décembre 2026
   - Parties gagnées : quand on enchaîne les parties, une petite coupe à côté
     du prénom compte les victoires, sur le grand écran et le téléphone. Elle

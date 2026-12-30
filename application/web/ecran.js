@@ -62,6 +62,7 @@ function afficher(e) {
   document.body.classList.toggle("lueur", !p);
   d.className = !p ? "accueil" : p.statut === "fini" ? "victoire" : "";
   poser(d, !p ? accueil(e) : p.statut === "fini" ? victoire(p) : partie(p));
+  afficherDuel(e);
   cible.placer(p ? p.flechettes : []);
   cible.viser(p ? p.cibles : []);
   cible.led(e.led, e.config.halo);
@@ -77,6 +78,7 @@ function afficher(e) {
   const nouveaux = dernierEffet === null ? [] : e.effets.filter(x => x.n > dernierEffet);
   dernierEffet = Math.max(dernierEffet ?? 0, ...e.effets.map(x => x.n));
   if (nouveaux.length) Sons.jouer(nouveaux, e.config);
+  Animations.suivre(nouveaux, e);
   alerte();
 }
 
